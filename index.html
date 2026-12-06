@@ -9,6 +9,8 @@
 :root{--navy:#0f1b33;--navy2:#17294d;--amber:#f59e0b;--amber-d:#d98200;--acc:#f59e0b;--acc-d:#d98200;--bg:#eef1f6;--card:#fff;--tx:#0f172a;--mut:#64748b;--line:#e2e8f0;--blue:#2563eb;--red:#dc2626;--ok:#16a34a}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
+body.ro .eo{display:none!important}
+.rolebar{background:#fff7ed;border-bottom:1px solid #fed7aa;color:#9a3412;font-size:13px;text-align:center;padding:6px}
 html,body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 "Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 button,input,select,textarea{font:inherit;color:inherit}
 header.top{background:linear-gradient(135deg,var(--navy),var(--navy2));padding:14px 16px;padding-top:calc(14px + env(safe-area-inset-top));position:sticky;top:0;z-index:20;box-shadow:0 2px 12px rgba(0,0,0,.25)}
@@ -125,8 +127,8 @@ ol.steps{padding-left:20px;margin:8px 0;font-size:14px}ol.steps li{margin-bottom
   <div class="brand"><div class="logo">🔧</div><div><h1>AUTO DALIŲ SANDĖLIS <span class="pro">PRO</span></h1><p>Originalių detalių katalogas, paieška ir lipdukų sistema</p></div></div>
   <div class="hbtns">
     <button class="hbtn" id="exp" title="Išsaugoti kopiją"><span>⬇</span><span class="lbl">Išsaugoti kopiją</span></button>
-    <button class="hbtn" id="imp" title="Įkelti kopiją"><span>⬆</span><span class="lbl">Įkelti kopiją</span></button>
-    <button class="hbtn amber" id="add"><span>＋</span><span class="lbl">Pridėti dalį</span></button>
+    <button class="hbtn eo" id="imp" title="Įkelti kopiją"><span>⬆</span><span class="lbl">Įkelti kopiją</span></button>
+    <button class="hbtn amber eo" id="add"><span>＋</span><span class="lbl">Pridėti dalį</span></button>
     <button class="hbtn" id="syncBtn" style="font-size:13px">☁︎</button>
     <button class="hbtn" id="menuBtn" aria-label="Meniu">⋮</button>
   </div>
@@ -249,7 +251,7 @@ function render(){
   $("#stA").textContent=ITEMS.length;$("#stB").textContent=pcs+" vnt.";$("#stC").textContent=val.toFixed(2)+" €";
   const sh=$("#shown");if(sh)sh.replaceChildren("Rodoma: ",h("b",{},String(list.length))," detalių");
   $("#note").replaceChildren();
-  if(!ITEMS.length)$("#note").append(h("div",{class:"empty"},loadCloudCfg()?"Kol kas tuščia. Spausk „Pridėti dalį“ arba „Įkelti kopiją“.":"Kol kas tuščia. Turi bendrą sandėlį? Spausk ☁︎ → „Prisijungti su kodu“. Arba „Pridėti dalį“ / „Įkelti kopiją“."));
+  if(!ITEMS.length)$("#note").append(h("div",{class:"empty"},loadCloudCfg()?"Kol kas tuščia.":"Kol kas tuščia. Turi bendrą sandėlį? Spausk ☁︎ ir prisijunk su Google."));
   else if(!list.length)$("#note").append(h("div",{class:"empty"},"Nieko nerasta."));
   list.slice(0,F.limit).forEach(i=>grid.append(card(i)));
   $("#more").hidden=list.length<=F.limit;}
@@ -260,17 +262,17 @@ function card(i){
     i.photoCount>1?h("span",{class:"cnt"},"📷 "+i.photoCount):null,q===0?h("div",{class:"ribbon"},"IŠPARDUOTA"):null);
   const oem=i.oem?h("div",{class:"oem"},h("div",{class:"lab"},"Originalus OEM kodas"),
     h("div",{class:"code"},h("span",{},i.oem),h("button",{class:"cp",title:"Kopijuoti",onclick:e=>{e.stopPropagation();navigator.clipboard&&navigator.clipboard.writeText(i.oem).then(()=>toast("OEM kodas nukopijuotas"),()=>{});}},"⧉"))):null;
-  const qtyBox=h("div",{class:"qty"},"Likutis:",h("button",{onclick:()=>patchItem(i,{qty:Math.max(0,q-1),status:q-1<=0?"Parduota":"Sandėlyje"},false)},"−"),
-    h("b",{},q+" vnt."),h("button",{onclick:()=>patchItem(i,{qty:q+1,status:"Sandėlyje"},false)},"+"));
+  const qtyBox=h("div",{class:"qty"},"Likutis:",h("button",{class:"eo",onclick:()=>patchItem(i,{qty:Math.max(0,q-1),status:q-1<=0?"Parduota":"Sandėlyje"},false)},"−"),
+    h("b",{},q+" vnt."),h("button",{class:"eo",onclick:()=>patchItem(i,{qty:q+1,status:"Sandėlyje"},false)},"+"));
   return h("div",{class:"card"+(q===0?" sold":"")},im,
     h("div",{class:"bd"},i.car?h("div",{class:"car",title:i.car},"🚘 "+i.car):null,
       h("div",{class:"tt",onclick:()=>openDetail(i.id)},i.title||"(be pavadinimo)"),oem,
       i.notes?h("div",{class:"desc"},i.notes):null,
       h("div",{class:"pfoot"},h("div",{},h("small",{},"Kaina"),h("div",{class:"price"},eur(i.sell))),qtyBox),
       h("div",{class:"cacts"},h("button",{class:"btn dark",onclick:()=>openSticker(i)},"▦ Lipdukas"),
-        h("button",{class:"btn line",onclick:async()=>openForm(i,await loadPhotos(i))},"✎ Redaguoti"),
-        h("button",{class:"btn danger",onclick:async()=>{if(confirm("Ištrinti šią prekę?"))await deleteItem(i);}},"🗑 Ištrinti"))));}
-async function patchItem(i,ch,photosChanged){
+        h("button",{class:"btn line eo",onclick:async()=>openForm(i,await loadPhotos(i))},"✎ Redaguoti"),
+        h("button",{class:"btn danger eo",onclick:async()=>{if(confirm("Ištrinti šią prekę?"))await deleteItem(i);}},"🗑 Ištrinti"))));}
+async function patchItem(i,ch,photosChanged){if(isRO()){toast("Tik peržiūra – redaguoti gali tik prisijungę redaguotojai");return;}
   Object.assign(i,ch,{updated:Date.now()});
   await tx(["items"],"readwrite",t=>{t.objectStore("items").put(clean(i));});
   indexItem(i);queuePush(i.id,!!photosChanged,0);render();}
@@ -302,16 +304,16 @@ async function openDetail(id){
     h("div",{class:"big"},eur(i.sell)),h("h2",{},i.title),
     h("div",{class:"kv"},kv.flatMap(r=>[h("div",{},r[0]),h("div",{class:r[0]==="Aprašymas"?"pre":""},String(r[1]))])),
     h("div",{class:"actions"},
-      h("button",{class:"btn pri",onclick:async()=>{const ph=await loadPhotos(i);ov.remove();openForm(i,ph);}},"Redaguoti"),
+      h("button",{class:"btn pri eo",onclick:async()=>{const ph=await loadPhotos(i);ov.remove();openForm(i,ph);}},"Redaguoti"),
       h("button",{class:"btn dark",onclick:()=>{ov.remove();openSticker(i);}},"Lipdukas"),
       h("button",{class:"btn line",onclick:()=>{const t=adText(i);(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast("Skelbimo tekstas nukopijuotas"),()=>prompt("Nukopijuok:",t));}},"Kopijuoti skelbimo tekstą")),
     h("div",{class:"actions"},
-      h("button",{class:"btn danger",onclick:async()=>{if(!confirm("Ištrinti šią prekę?"))return;await deleteItem(i);ov.remove();}},"Ištrinti"),
+      h("button",{class:"btn danger eo",onclick:async()=>{if(!confirm("Ištrinti šią prekę?"))return;await deleteItem(i);ov.remove();}},"Ištrinti"),
       h("button",{class:"btn line",onclick:()=>ov.remove()},"Uždaryti")));
   ov=modal(sheet);
   loadPhotos(i).then(ps=>{photos=ps;show(0);
     if(ps.length>1){thumbs.style.display="";ps.forEach((d,k)=>thumbs.append(h("div",{class:"ph",style:`background-image:url(${d})`,onclick:()=>show(k)})));}});}
-async function deleteItem(i){const n={id:i.id,nr:i.nr,deleted:true,updated:Date.now(),pv:Date.now()};
+async function deleteItem(i){if(isRO()){toast("Tik peržiūra – redaguoti gali tik prisijungę redaguotojai");return;}const n={id:i.id,nr:i.nr,deleted:true,updated:Date.now(),pv:Date.now()};
   const prev=i.photoCount||0;
   await tx(["items","photos"],"readwrite",t=>writeItem(t,n,true));
   LM.set(n.id,n);queuePush(n.id,true,prev);
@@ -323,7 +325,7 @@ function openSticker(i){
   let ov;ov=modal(h("div",{},h("h2",{},"Lipdukas"),st,
     h("div",{class:"actions"},h("button",{class:"btn pri",onclick:()=>{const pa=h("div",{id:"printarea"},st.cloneNode(true));document.body.append(pa);window.print();setTimeout(()=>pa.remove(),800);}},"Spausdinti"),
       h("button",{class:"btn line",onclick:()=>ov.remove()},"Uždaryti"))));}
-function openForm(item,existingPhotos){
+function openForm(item,existingPhotos){if(isRO()){toast("Tik peržiūra – redaguoti gali tik prisijungę redaguotojai");return;}
   const isNew=!item;
   const it=item||{id:uid(),nr:nextNr(),title:"",car:"",oem:"",condition:"Naudota",buy:"",sell:"",qty:1,location:"",notes:""};
   let photos=(existingPhotos||[]).slice();const origPhotos=JSON.stringify(photos);
@@ -401,7 +403,7 @@ async function importLegacy(file){
       thumb:photo?await shrink(photo,640,0.72):""};
     await saveItem(o,photo?[photo]:[]);cur?updated++:added++;}
   await reload();toast(`Importuota: naujų ${added}, atnaujinta ${updated}, praleista ${skipped}`,5000);}
-async function importFile(file){
+async function importFile(file){if(isRO()){toast("Tik peržiūra – redaguoti gali tik prisijungę redaguotojai");return;}
   const head=(await file.slice(0,4096).text()).trimStart();
   if(head.startsWith("[")||/^\{\s*"[A-Za-z_]+"\s*:\s*\[/.test(head))return importLegacy(file);
   const reader=file.stream().getReader();const dec=new TextDecoder();let buf="",added=0,updated=0,skipped=0,bad=0;
@@ -435,7 +437,9 @@ function exportCSV(){
   const rows=[heads.join(";"),...ITEMS.map(i=>cols.map(c=>esc(c==="qty"?qtyOf(i):i[c])).join(";"))];
   download(new Blob(["﻿"+rows.join("\r\n")],{type:"text/csv;charset=utf-8"}),"sandelys-"+stamp()+".csv");}
 // ---------- Cloud sync (Firebase Firestore) ----------
-const Cloud={cfg:null,code:null,db:null,fs:null,unsub:null,state:"off",pending:{},busy:false,timer:null,saveT:null,lastSrv:0};
+const Cloud={cfg:null,code:null,db:null,fs:null,unsub:null,state:"off",pending:{},busy:false,timer:null,saveT:null,lastSrv:0,au:null,auth:null,user:null,role:"viewer",acl:null};
+const isRO=()=>!!(Cloud.cfg&&Cloud.role==="viewer");
+const lc=e=>String(e||"").trim().toLowerCase();
 const FB="https://www.gstatic.com/firebasejs/10.14.1/";
 const RULES=`rules_version = '2';
 service cloud.firestore {
@@ -453,14 +457,61 @@ function setState(st){
 function loadCloudCfg(){try{return JSON.parse(localStorage.getItem("sandelys.cloud")||"null");}catch(e){return null;}}
 function persistPending(){clearTimeout(Cloud.saveT);Cloud.saveT=setTimeout(()=>setMeta("pending",Cloud.pending),400);}
 async function cloudStart(){
-  const s=loadCloudCfg();if(!s||!s.cfg||!s.code){setState("off");return;}
-  Cloud.cfg=s.cfg;Cloud.code=s.code;Cloud.pending=(await getMeta("pending"))||{};
-  setState("connecting");
+  const s=loadCloudCfg();
+  if(s&&s.cfg&&s.code){Cloud.cfg=s.cfg;Cloud.code=s.code;}
+  Cloud.pending=(await getMeta("pending"))||{};
+  if(!Cloud.cfg&&!DEFAULT_CFG){setState("off");return;}
+  if(Cloud.cfg)setState("connecting");
   try{
-    const [A,S]=await Promise.all([import(FB+"firebase-app.js"),import(FB+"firebase-firestore.js")]);
-    const app=A.initializeApp(Cloud.cfg);Cloud.fs=S;Cloud.db=S.getFirestore(app);
-  }catch(e){console.error(e);setState(navigator.onLine?"error":"offline");setTimeout(cloudStart,15000);return;}
-  await listen();flush();}
+    const [A,S,Au]=await Promise.all([import(FB+"firebase-app.js"),import(FB+"firebase-firestore.js"),import(FB+"firebase-auth.js")]);
+    const app=A.initializeApp(Cloud.cfg||DEFAULT_CFG);Cloud.fs=S;Cloud.db=S.getFirestore(app);
+    Cloud.au=Au;Cloud.auth=Au.getAuth(app);
+    try{await Au.getRedirectResult(Cloud.auth);}catch(e){console.error(e);}
+    await new Promise(r=>{const un=Au.onAuthStateChanged(Cloud.auth,u=>{un();r();});});
+    Cloud.user=Cloud.auth.currentUser?lc(Cloud.auth.currentUser.email):null;
+  }catch(e){console.error(e);if(Cloud.cfg){setState(navigator.onLine?"error":"offline");setTimeout(cloudStart,15000);}return;}
+  const {fs,db}=Cloud;
+  if(!Cloud.code&&Cloud.user){
+    try{const d=await fs.getDoc(fs.doc(db,"idx",Cloud.user));
+      if(d.exists()&&d.data().w){localStorage.setItem("sandelys.cloud",JSON.stringify({cfg:DEFAULT_CFG,code:d.data().w}));await setMeta("cloudInit",0);await setMeta("lastSrv",0);location.reload();return;}
+    }catch(e){console.error(e);}}
+  if(!Cloud.code){setState("off");return;}
+  await resolveRole();
+  await listen();if(!isRO())flush();}
+async function resolveRole(){
+  const {fs,db,code}=Cloud;Cloud.role="viewer";Cloud.acl=null;
+  if(Cloud.user){
+    try{const ref=fs.doc(db,"w",code,"acl","main");let d=await fs.getDoc(ref);
+      if(!d.exists()){ // first signed-in user of an unclaimed warehouse becomes its owner
+        const b=fs.writeBatch(db);b.set(ref,{owner:Cloud.user,editors:[]});b.set(fs.doc(db,"idx",Cloud.user),{w:code});await b.commit();d=await fs.getDoc(ref);
+        toast("Tu esi šio sandėlio savininkas",4000);}
+      const a=d.data();Cloud.acl=a;
+      Cloud.role=a.owner===Cloud.user?"owner":(a.editors||[]).includes(Cloud.user)?"editor":"viewer";
+    }catch(e){console.error(e);}}
+  document.body.classList.toggle("ro",Cloud.role==="viewer");
+  let bar=$("#rolebar");if(!bar){bar=h("div",{id:"rolebar",class:"rolebar"});document.body.prepend(bar);}
+  bar.hidden=Cloud.role!=="viewer";
+  bar.replaceChildren("👁 Tik peržiūra"+(Cloud.user?` (${Cloud.user} neturi redagavimo teisių)`:"")+" · ",h("a",{href:"#",onclick:e=>{e.preventDefault();openCloud();}},Cloud.user?"Daugiau":"Prisijungti"));}
+async function signIn(){
+  const Au=Cloud.au;if(!Au){toast("Nėra ryšio su debesimi");return;}
+  const pr=new Au.GoogleAuthProvider();pr.setCustomParameters({prompt:"select_account"});
+  try{await Au.signInWithPopup(Cloud.auth,pr);location.reload();}
+  catch(e){if(/popup-blocked|operation-not-supported/.test(e.code||""))await Au.signInWithRedirect(Cloud.auth,pr);
+    else if(!/popup-closed|cancelled/.test(e.code||""))toast("Prisijungti nepavyko: "+(e.code||e.message),6000);}}
+async function signOut(){if(Cloud.au){await Cloud.au.signOut(Cloud.auth);location.reload();}}
+async function setEditor(email,add){
+  const {fs,db,code}=Cloud;email=lc(email);
+  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){toast("Neteisingas el. paštas");return false;}
+  const b=fs.writeBatch(db);
+  b.update(fs.doc(db,"w",code,"acl","main"),{editors:add?fs.arrayUnion(email):fs.arrayRemove(email)});
+  if(add)b.set(fs.doc(db,"idx",email),{w:code});else b.delete(fs.doc(db,"idx",email));
+  try{await b.commit();await resolveRole();return true;}catch(e){console.error(e);toast("Nepavyko: "+(e.code||e.message),6000);return false;}}
+async function createWarehouse(){
+  if(!Cloud.user){toast("Pirmiausia prisijunk su Google");return;}
+  const code=genCode();const {fs,db}=Cloud;
+  try{const b=fs.writeBatch(db);b.set(fs.doc(db,"w",code,"acl","main"),{owner:Cloud.user,editors:[]});b.set(fs.doc(db,"idx",Cloud.user),{w:code});await b.commit();}
+  catch(e){toast("Nepavyko sukurti: "+(e.code||e.message),6000);return;}
+  localStorage.setItem("sandelys.cloud",JSON.stringify({cfg:DEFAULT_CFG,code}));await setMeta("cloudInit",0);await setMeta("lastSrv",0);location.reload();}
 async function listen(){
   const {fs,db,code}=Cloud;
   Cloud.lastSrv=(await getMeta("lastSrv"))||0;const init=!(await getMeta("cloudInit"));
@@ -476,10 +527,10 @@ async function listen(){
       delete o.srv;remote.set(o.id,o);
       if(await applyRemote(o))changed=true;}
     if(max>Cloud.lastSrv){Cloud.lastSrv=max;await setMeta("lastSrv",max);}
-    if(first){first=false;if(init){await reconcile(remote);await setMeta("cloudInit",1);}}
+    if(first){first=false;if(init&&!isRO()){await reconcile(remote);await setMeta("cloudInit",1);}}
     if(changed)await reload();
   },err=>{console.error(err);setState("error");
-    toast(err&&err.code==="permission-denied"?"Debesies taisyklės neleidžia prieigos – patikrink Firestore taisykles":"Debesies klaida: "+(err&&err.message||err),6000);});}
+    toast(err&&err.code==="permission-denied"?"Neturi prieigos prie šio sandėlio":"Debesies klaida: "+(err&&err.message||err),6000);});}
 async function applyRemote(o){
   if(!o||!o.id)return false;
   const cur=LM.get(o.id);
@@ -491,7 +542,7 @@ async function reconcile(remote){
   let n=0;for(const it of ALL){const r=remote.get(it.id);if(!r||r.updated<it.updated){queuePush(it.id,true,0);n++;}}
   if(n)toast(`Į debesį keliama prekių: ${n}`,4000);}
 function queuePush(id,photos,prev){
-  if(!Cloud.cfg)return;
+  if(!Cloud.cfg||isRO())return;
   const p=Cloud.pending[id]||{photos:false,prev:0,v:0};
   p.photos=p.photos||photos;p.prev=Math.max(p.prev,prev||0);p.v++;Cloud.pending[id]=p;
   persistPending();setState();flush();}
@@ -511,7 +562,7 @@ async function pushOne(id,p){
   batch.set(fs.doc(db,"w",code,"items",id),o);
   await batch.commit();}
 async function flush(){
-  if(Cloud.busy||!Cloud.db)return;Cloud.busy=true;
+  if(Cloud.busy||!Cloud.db||!Cloud.code||isRO())return;Cloud.busy=true;
   try{
     for(;;){
       const id=Object.keys(Cloud.pending)[0];if(!id)break;
@@ -523,7 +574,7 @@ async function flush(){
     console.error(e);setState(navigator.onLine?"error":"offline");
     clearTimeout(Cloud.timer);Cloud.timer=setTimeout(()=>{Cloud.busy=false;flush();},15000);return;}
   Cloud.busy=false;setState("ok");}
-window.addEventListener("online",()=>{if(Cloud.cfg){if(!Cloud.db)cloudStart();else{Cloud.busy=false;flush();setState("ok");}}});
+window.addEventListener("online",()=>{if(Cloud.cfg){if(!Cloud.db)location.reload();else{Cloud.busy=false;flush();setState("ok");}}});
 window.addEventListener("offline",()=>{if(Cloud.cfg)setState("offline");});
 const DEFAULT_CFG={apiKey:"AIzaSyBmabQoaU6nzhG-IUc6ber_uLYgTT2NAAo",authDomain:"auto-daliu-sandelis.firebaseapp.com",projectId:"auto-daliu-sandelis",storageBucket:"auto-daliu-sandelis.firebasestorage.app",messagingSenderId:"83805351768",appId:"1:83805351768:web:df7a5114c6bbfac33abf2d"};
 const genCode=()=>Array.from(crypto.getRandomValues(new Uint8Array(24)),b=>"abcdefghjkmnpqrstuvwxyz23456789"[b%31]).join("");
@@ -534,57 +585,49 @@ const b64u=s=>btoa(s).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
 const unb64u=s=>atob(s.replace(/-/g,"+").replace(/_/g,"/"));
 function joinLink(){const s=loadCloudCfg();return location.href.split("#")[0]+"#join="+b64u(JSON.stringify({c:s.cfg,w:s.code}));}
 function openCloud(){
-  const s=loadCloudCfg();let ov;
-  if(s){
+  let ov;const close=()=>ov&&ov.remove();
+  const gBtn=h("button",{class:"btn pri",onclick:signIn},"🔐 Prisijungti su Google");
+  const who=Cloud.user?h("p",{},"Prisijungęs: ",h("b",{},Cloud.user)," · ",h("a",{href:"#",onclick:e=>{e.preventDefault();signOut();}},"Atsijungti")):null;
+  if(Cloud.code){
     const n=Object.keys(Cloud.pending).length;
-    ov=modal(h("div",{},h("h2",{},"☁️ Bendras sandėlys"),
-      h("p",{},`Būsena: ${$("#syncBtn").title}.`+(n?` Laukia išsiuntimo: ${n}.`:"")),
-      h("p",{},"Kitam žmogui nusiųsk prisijungimo nuorodą. Atidarius ją, jo telefonas prisijungs prie to paties sandėlio. Nuoroda yra kaip slaptažodis – niekur jos neskelbk."),
+    const roleTxt={owner:"savininkas (pilna prieiga)",editor:"redaguotojas (pilna prieiga)",viewer:"svečias (tik peržiūra)"}[Cloud.role];
+    const parts=[h("h2",{},"☁️ Bendras sandėlys"),
+      h("p",{},`Būsena: ${$("#syncBtn").title}.`+(n&&!isRO()?` Laukia išsiuntimo: ${n}.`:"")),
+      h("p",{},"Tavo teisės: ",h("b",{},roleTxt)),who];
+    if(!Cloud.user)parts.push(h("p",{},"Norėdamas redaguoti, prisijunk Google paskyra, kuriai suteikta prieiga."),h("div",{class:"actions"},gBtn));
+    if(Cloud.role==="owner"){
+      const list=h("div",{});
+      const draw=()=>{const eds=(Cloud.acl&&Cloud.acl.editors)||[];list.replaceChildren(
+        h("div",{class:"kv",style:"grid-template-columns:1fr auto"},h("div",{},Cloud.acl.owner+" (tu)"),h("div",{},"savininkas"),
+          ...eds.flatMap(e=>[h("div",{},e),h("button",{class:"btn danger",style:"padding:4px 10px",onclick:async()=>{if(confirm("Atimti prieigą: "+e+"?")&&await setEditor(e,false)){draw();toast("Prieiga atimta");}}},"✕")])));};
+      draw();
+      const inp=h("input",{type:"email",placeholder:"vardas@gmail.com",autocomplete:"off"});
+      parts.push(h("h2",{style:"margin-top:16px"},"👥 Pilna prieiga (redaguotojai)"),
+        h("p",{},"Įrašyk Gmail adresą – tas žmogus galės prisijungti su Google ir redaguoti. Jam nereikia jokios nuorodos: užtenka atsidaryti puslapį ir prisijungti."),list,
+        h("div",{class:"f"},inp),
+        h("div",{class:"actions"},h("button",{class:"btn dark",onclick:async()=>{if(await setEditor(inp.value,true)){inp.value="";draw();toast("Prieiga suteikta");}}},"Pridėti")));}
+    parts.push(h("h2",{style:"margin-top:16px"},"👁 Svečio nuoroda"),
+      h("p",{},"Atidaręs šią nuorodą žmogus galės tik ieškoti ir žiūrėti prekes – keisti negalės."),
+      h("div",{class:"actions"},h("button",{class:"btn line",onclick:()=>{const l=joinLink();(navigator.share?navigator.share({title:"Sandėlys",url:l}).catch(()=>{}):navigator.clipboard.writeText(l).then(()=>toast("Nuoroda nukopijuota"),()=>prompt("Nukopijuok:",l)));}},"Dalintis svečio nuoroda")),
+      h("p",{style:"font-size:13px;color:var(--mut)"},"Sandėlio kodas: ",h("span",{class:"mono",style:"width:auto;padding:2px 6px"},Cloud.code)),
       h("div",{class:"actions"},
-        h("button",{class:"btn pri",onclick:()=>{const l=joinLink();(navigator.share?navigator.share({title:"Sandėlys",url:l}).catch(()=>{}):navigator.clipboard.writeText(l).then(()=>toast("Nuoroda nukopijuota"),()=>prompt("Nukopijuok:",l)));}},"Dalintis nuoroda"),
-        h("button",{class:"btn line",onclick:()=>{Cloud.busy=false;flush();toast("Siunčiama…");}},"Siųsti dabar")),
-      h("div",{class:"actions"},
-        h("button",{class:"btn danger",onclick:()=>{if(!confirm("Atjungti nuo debesies? Duomenys šiame įrenginyje liks."))return;localStorage.removeItem("sandelys.cloud");setMeta("cloudInit",0).then(()=>setMeta("lastSrv",0)).then(()=>location.reload());}},"Atjungti"),
-        h("button",{class:"btn line",onclick:()=>ov.remove()},"Uždaryti"))));
-    return;}
-  const cfgBox=h("textarea",{class:"mono",rows:6,placeholder:'const firebaseConfig = {\n  apiKey: "...",\n  projectId: "...",\n  ...\n};'});
-  const codeIn=h("input",{type:"text",value:genCode(),class:"mono",autocomplete:"off"});
-  const joinIn=h("input",{type:"text",class:"mono",placeholder:"pvz. j3vpr3wvj7qy... arba visa nuoroda",autocomplete:"off"});
-  if(DEFAULT_CFG){
-    ov=modal(h("div",{},h("h2",{},"☁️ Bendras sandėlys"),
-      h("p",{},"Sukursiu bendrą sandėlį debesyje ir į jį įkelsiu visas šio įrenginio prekes. Po to galėsi nusiųsti prisijungimo nuorodą kitam žmogui."),
-      h("div",{class:"note"},"Slaptas kodas sugeneruotas automatiškai – jis yra kaip slaptažodis, būna nuorodoje."),
-      h("div",{class:"actions"},
-        h("button",{class:"btn pri",onclick:()=>{localStorage.setItem("sandelys.cloud",JSON.stringify({cfg:DEFAULT_CFG,code:codeIn.value}));location.reload();}},"Sukurti naują bendrą sandėlį"),
-        h("button",{class:"btn line",onclick:()=>ov.remove()},"Atšaukti")),
-      h("h2",{style:"margin-top:18px"},"Jau turi sandėlį?"),
-      h("p",{},"Įvesk sandėlio kodą (jis yra prisijungimo nuorodos gale arba Firebase → Firestore → „w“)."),
-      h("div",{class:"f"},joinIn),
-      h("div",{class:"actions"},h("button",{class:"btn dark",onclick:async()=>{
-        let v=joinIn.value.trim();const m=v.match(/#join=([\w-]+)/);
-        if(m){try{v=JSON.parse(unb64u(m[1])).w;}catch(e){}}
-        if(v.length<16||/[^\w-]/.test(v)){toast("Neteisingas kodas");return;}
-        if(!confirm("Prisijungti prie sandėlio? Šio įrenginio prekės bus sujungtos su juo."))return;
-        localStorage.setItem("sandelys.cloud",JSON.stringify({cfg:DEFAULT_CFG,code:v}));await setMeta("cloudInit",0);await setMeta("lastSrv",0);location.reload();}},"Prisijungti su kodu"))));
-    return;}
-  ov=modal(h("div",{},h("h2",{},"☁️ Bendras sandėlys (Firebase)"),
-    h("div",{class:"note"},"Vienkartinė sąranka ~5 min. Nemokamo Firebase plano pakanka. Duomenys saugomi tavo Google paskyroje."),
-    h("ol",{class:"steps"},
-      h("li",{},"Atidaryk console.firebase.google.com → „Create a project“ (Analytics gali būti išjungta)."),
-      h("li",{},"Build → Firestore Database → „Create database“ → Production mode → regionas europe-west (arba eur3)."),
-      h("li",{},"Firestore → Rules → ištrink viską, įklijuok taisykles žemiau → Publish."),
-      h("li",{},"Project settings (⚙) → Your apps → </> (Web) → Register app → nukopijuok firebaseConfig."),
-      h("li",{},"Įklijuok jį čia ir spausk „Prisijungti“.")),
-    h("div",{class:"f"},h("label",{},"Firestore taisyklės"),h("textarea",{class:"mono",rows:8,readonly:true},RULES)),
-    h("div",{class:"actions"},h("button",{class:"btn line",onclick:()=>navigator.clipboard.writeText(RULES).then(()=>toast("Taisyklės nukopijuotos"),()=>{})},"Kopijuoti taisykles")),
-    h("div",{class:"f",style:"margin-top:10px"},h("label",{},"firebaseConfig"),cfgBox),
-    h("div",{class:"f"},h("label",{},"Sandėlio slaptas kodas (iš jo sudaroma nuoroda; neskelbk)"),codeIn),
-    h("div",{class:"actions"},
-      h("button",{class:"btn pri",onclick:()=>{
-        const cfg=parseCfg(cfgBox.value);if(!cfg){toast("Nepavyko perskaityti firebaseConfig (reikia bent apiKey ir projectId)",5000);return;}
-        const code=codeIn.value.trim();if(code.length<16||/[^\w-]/.test(code)){toast("Kodas: bent 16 raidžių/skaičių, be tarpų");return;}
-        localStorage.setItem("sandelys.cloud",JSON.stringify({cfg,code}));location.reload();}},"Prisijungti"),
-      h("button",{class:"btn line",onclick:()=>ov.remove()},"Atšaukti"))));}
+        isRO()?null:h("button",{class:"btn line",onclick:()=>{Cloud.busy=false;flush();toast("Siunčiama…");}},"Siųsti dabar"),
+        h("button",{class:"btn danger",onclick:()=>{if(!confirm("Atjungti šį įrenginį nuo sandėlio? Duomenys debesyje liks."))return;localStorage.removeItem("sandelys.cloud");setMeta("cloudInit",0).then(()=>setMeta("lastSrv",0)).then(()=>location.reload());}},"Atjungti įrenginį"),
+        h("button",{class:"btn line",onclick:close},"Uždaryti")));
+    ov=modal(h("div",{},...parts.filter(Boolean)));return;}
+  const joinIn=h("input",{type:"text",class:"mono",placeholder:"sandėlio kodas arba visa nuoroda",autocomplete:"off"});
+  ov=modal(h("div",{},h("h2",{},"☁️ Bendras sandėlys"),who,
+    Cloud.user?h("p",{},"Šiai paskyrai sandėlis nerastas. Paprašyk savininko pridėti tavo Gmail arba sukurk naują sandėlį."):h("p",{},"Prisijunk Google paskyra – tavo sandėlis atsidarys automatiškai."),
+    h("div",{class:"actions"},Cloud.user?h("button",{class:"btn pri",onclick:()=>{if(confirm("Sukurti naują bendrą sandėlį? Šio įrenginio prekės bus į jį įkeltos."))createWarehouse();}},"Sukurti naują sandėlį"):gBtn),
+    h("h2",{style:"margin-top:18px"},"Turi sandėlio kodą?"),
+    h("p",{},"Su kodu ar svečio nuoroda sandėlį galima peržiūrėti. Redaguoti – tik prisijungus."),
+    h("div",{class:"f"},joinIn),
+    h("div",{class:"actions"},h("button",{class:"btn dark",onclick:async()=>{
+      let v=joinIn.value.trim();const m=v.match(/#join=([\w-]+)/);
+      if(m){try{v=JSON.parse(unb64u(m[1])).w;}catch(e){}}
+      if(v.length<16||/[^\w-]/.test(v)){toast("Neteisingas kodas");return;}
+      localStorage.setItem("sandelys.cloud",JSON.stringify({cfg:DEFAULT_CFG,code:v}));await setMeta("cloudInit",0);await setMeta("lastSrv",0);location.reload();}},"Atidaryti su kodu"),
+      h("button",{class:"btn line",onclick:close},"Uždaryti"))));}
 window.addEventListener("hashchange",async()=>{if(/^#join=/.test(location.hash)){await handleJoinHash();location.reload();}});
 async function handleJoinHash(){
   const m=location.hash.match(/^#join=([\w-]+)$/);if(!m)return;
@@ -592,7 +635,7 @@ async function handleJoinHash(){
     const j=JSON.parse(unb64u(m[1]));if(!j.c||!j.w||!j.c.apiKey||!j.c.projectId||String(j.w).length<16)throw 0;
     const cur=loadCloudCfg();
     if(!cur||cur.code!==j.w){
-      if(!confirm("Prisijungti prie bendro sandėlio? Šio įrenginio prekės bus sujungtos su bendru sandėliu."))return history.replaceState(null,"",location.pathname+location.search);
+      if(!confirm("Atidaryti bendrą sandėlį?"))return history.replaceState(null,"",location.pathname+location.search);
       localStorage.setItem("sandelys.cloud",JSON.stringify({cfg:j.c,code:j.w}));
       await setMeta("cloudInit",0);await setMeta("lastSrv",0);}
   }catch(e){toast("Nuoroda sugadinta");}
