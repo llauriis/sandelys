@@ -249,7 +249,7 @@ function render(){
   $("#stA").textContent=ITEMS.length;$("#stB").textContent=pcs+" vnt.";$("#stC").textContent=val.toFixed(2)+" €";
   const sh=$("#shown");if(sh)sh.replaceChildren("Rodoma: ",h("b",{},String(list.length))," detalių");
   $("#note").replaceChildren();
-  if(!ITEMS.length)$("#note").append(h("div",{class:"empty"},"Kol kas tuščia. Spausk „Pridėti dalį“ arba „Įkelti kopiją“."));
+  if(!ITEMS.length)$("#note").append(h("div",{class:"empty"},loadCloudCfg()?"Kol kas tuščia. Spausk „Pridėti dalį“ arba „Įkelti kopiją“.":"Kol kas tuščia. Turi bendrą sandėlį? Spausk ☁︎ → „Prisijungti su kodu“. Arba „Pridėti dalį“ / „Įkelti kopiją“."));
   else if(!list.length)$("#note").append(h("div",{class:"empty"},"Nieko nerasta."));
   list.slice(0,F.limit).forEach(i=>grid.append(card(i)));
   $("#more").hidden=list.length<=F.limit;}
@@ -549,13 +549,23 @@ function openCloud(){
     return;}
   const cfgBox=h("textarea",{class:"mono",rows:6,placeholder:'const firebaseConfig = {\n  apiKey: "...",\n  projectId: "...",\n  ...\n};'});
   const codeIn=h("input",{type:"text",value:genCode(),class:"mono",autocomplete:"off"});
+  const joinIn=h("input",{type:"text",class:"mono",placeholder:"pvz. j3vpr3wvj7qy... arba visa nuoroda",autocomplete:"off"});
   if(DEFAULT_CFG){
     ov=modal(h("div",{},h("h2",{},"☁️ Bendras sandėlys"),
       h("p",{},"Sukursiu bendrą sandėlį debesyje ir į jį įkelsiu visas šio įrenginio prekes. Po to galėsi nusiųsti prisijungimo nuorodą kitam žmogui."),
       h("div",{class:"note"},"Slaptas kodas sugeneruotas automatiškai – jis yra kaip slaptažodis, būna nuorodoje."),
       h("div",{class:"actions"},
-        h("button",{class:"btn pri",onclick:()=>{localStorage.setItem("sandelys.cloud",JSON.stringify({cfg:DEFAULT_CFG,code:codeIn.value}));location.reload();}},"Sukurti bendrą sandėlį"),
-        h("button",{class:"btn line",onclick:()=>ov.remove()},"Atšaukti"))));
+        h("button",{class:"btn pri",onclick:()=>{localStorage.setItem("sandelys.cloud",JSON.stringify({cfg:DEFAULT_CFG,code:codeIn.value}));location.reload();}},"Sukurti naują bendrą sandėlį"),
+        h("button",{class:"btn line",onclick:()=>ov.remove()},"Atšaukti")),
+      h("h2",{style:"margin-top:18px"},"Jau turi sandėlį?"),
+      h("p",{},"Įvesk sandėlio kodą (jis yra prisijungimo nuorodos gale arba Firebase → Firestore → „w“)."),
+      h("div",{class:"f"},joinIn),
+      h("div",{class:"actions"},h("button",{class:"btn dark",onclick:async()=>{
+        let v=joinIn.value.trim();const m=v.match(/#join=([\w-]+)/);
+        if(m){try{v=JSON.parse(unb64u(m[1])).w;}catch(e){}}
+        if(v.length<16||/[^\w-]/.test(v)){toast("Neteisingas kodas");return;}
+        if(!confirm("Prisijungti prie sandėlio? Šio įrenginio prekės bus sujungtos su juo."))return;
+        localStorage.setItem("sandelys.cloud",JSON.stringify({cfg:DEFAULT_CFG,code:v}));await setMeta("cloudInit",0);await setMeta("lastSrv",0);location.reload();}},"Prisijungti su kodu"))));
     return;}
   ov=modal(h("div",{},h("h2",{},"☁️ Bendras sandėlys (Firebase)"),
     h("div",{class:"note"},"Vienkartinė sąranka ~5 min. Nemokamo Firebase plano pakanka. Duomenys saugomi tavo Google paskyroje."),
