@@ -77,7 +77,8 @@ select.sel{border:1px solid var(--line);background:#f8fafc;border-radius:10px;pa
 .qty{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mut)}
 .qty b{color:var(--tx);min-width:44px;text-align:center}
 .qty button{width:30px;height:30px;border-radius:8px;border:1px solid var(--line);background:#fff;cursor:pointer;font-size:16px;font-weight:700}
-.cacts{display:flex;gap:8px}
+.cacts{display:flex;gap:8px;flex-wrap:wrap}
+.cacts .btn.share{flex-basis:100%;background:#2563eb;color:#fff}
 .cacts .btn{flex:1;padding:10px 8px;font-size:14px}
 .empty{text-align:center;color:var(--mut);padding:50px 10px}
 .more{display:block;margin:18px auto}
@@ -269,7 +270,7 @@ function card(i){
       h("div",{class:"tt",onclick:()=>openDetail(i.id)},i.title||"(be pavadinimo)"),oem,
       i.notes?h("div",{class:"desc"},i.notes):null,
       h("div",{class:"pfoot"},h("div",{},h("small",{},"Kaina"),h("div",{class:"price"},eur(i.sell))),qtyBox),
-      h("div",{class:"cacts"},h("button",{class:"btn dark",onclick:()=>openSticker(i)},"▦ Lipdukas"),
+      h("div",{class:"cacts"},h("button",{class:"btn share",onclick:()=>shareItem(i)},"📤 Dalintis preke"),h("button",{class:"btn dark",onclick:()=>openSticker(i)},"▦ Lipdukas"),
         h("button",{class:"btn line eo",onclick:async()=>openForm(i,await loadPhotos(i))},"✎ Redaguoti"),
         h("button",{class:"btn danger eo",onclick:async()=>{if(confirm("Ištrinti šią prekę?"))await deleteItem(i);}},"🗑 Ištrinti"))));}
 async function patchItem(i,ch,photosChanged){if(isRO()){toast("Tik peržiūra – redaguoti gali tik prisijungę redaguotojai");return;}
@@ -290,6 +291,13 @@ async function loadPhotos(i){
     if(arr.length)await tx(["photos"],"readwrite",t=>{arr.forEach(x=>t.objectStore("photos").put({id:i.id+"_"+x.order,itemId:i.id,order:x.order,data:x.data}));});
     return arr.map(x=>x.data);
   }catch(e){console.error(e);return p;}}
+function itemLink(i){return location.origin+location.pathname.replace(/[^/]*$/,"")+"preke.html#w="+Cloud.code+"&i="+encodeURIComponent(i.id);}
+async function shareItem(i){
+  if(!Cloud.code){toast("Dalintis galima tik prijungus bendrą sandėlį");return;}
+  if(Cloud.pending&&Cloud.pending[i.id])toast("Prekė dar keliama į debesį – palauk kelias sekundes",4000);
+  const url=itemLink(i),d={title:i.title||"Auto dalis",text:(i.title||"")+(i.sell!==""&&i.sell!=null?" – "+eur(i.sell):""),url};
+  if(navigator.share){try{await navigator.share(d);}catch(e){}return;}
+  try{await navigator.clipboard.writeText(url);toast("Prekės nuoroda nukopijuota – įklijuok į Messenger ar kitur",4000);}catch(e){prompt("Nukopijuok nuorodą:",url);}}
 const adText=i=>i.notes?`${i.title}\n${i.notes}`:[i.title,i.car?"Skirta: "+i.car:"",i.oem?"Dalies kodas: "+i.oem:"",i.condition?"Būklė: "+i.condition:"",i.sell!==""&&i.sell!=null?"Kaina: "+(+i.sell):""].filter(Boolean).join("\n");
 async function openDetail(id){
   const i=ITEMS.find(x=>x.id===id);if(!i)return;
@@ -306,6 +314,7 @@ async function openDetail(id){
     h("div",{class:"actions"},
       h("button",{class:"btn pri eo",onclick:async()=>{const ph=await loadPhotos(i);ov.remove();openForm(i,ph);}},"Redaguoti"),
       h("button",{class:"btn dark",onclick:()=>{ov.remove();openSticker(i);}},"Lipdukas"),
+      h("button",{class:"btn pri",onclick:()=>shareItem(i)},"📤 Dalintis preke"),
       h("button",{class:"btn line",onclick:()=>{const t=adText(i);(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast("Skelbimo tekstas nukopijuotas"),()=>prompt("Nukopijuok:",t));}},"Kopijuoti skelbimo tekstą")),
     h("div",{class:"actions"},
       h("button",{class:"btn danger eo",onclick:async()=>{if(!confirm("Ištrinti šią prekę?"))return;await deleteItem(i);ov.remove();}},"Ištrinti"),
