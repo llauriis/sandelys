@@ -1,0 +1,620 @@
+<!DOCTYPE html>
+<html lang="lt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f1b33">
+<title>Auto dalių sandėlis</title>
+<style>
+:root{--navy:#0f1b33;--navy2:#17294d;--amber:#f59e0b;--amber-d:#d98200;--acc:#f59e0b;--acc-d:#d98200;--bg:#eef1f6;--card:#fff;--tx:#0f172a;--mut:#64748b;--line:#e2e8f0;--blue:#2563eb;--red:#dc2626;--ok:#16a34a}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 "Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+button,input,select,textarea{font:inherit;color:inherit}
+header.top{background:linear-gradient(135deg,var(--navy),var(--navy2));padding:14px 16px;padding-top:calc(14px + env(safe-area-inset-top));position:sticky;top:0;z-index:20;box-shadow:0 2px 12px rgba(0,0,0,.25)}
+.wrap{max-width:1240px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:12px;min-width:0}
+.logo{width:46px;height:46px;border-radius:12px;background:linear-gradient(135deg,#fbbf24,var(--amber-d));display:flex;align-items:center;justify-content:center;font-size:24px;flex:none}
+.brand h1{margin:0;color:#fff;font-size:20px;letter-spacing:.2px;font-weight:800}
+.brand p{margin:0;color:#b6c2dc;font-size:13px}
+.pro{font-size:11px;background:rgba(255,255,255,.12);color:#fbbf24;border:1px solid rgba(255,255,255,.2);border-radius:999px;padding:1px 8px;vertical-align:middle}
+.hbtns{display:flex;gap:8px;align-items:center}
+.hbtn{border:1px solid rgba(255,255,255,.15);background:rgba(255,255,255,.08);color:#e8eefc;border-radius:10px;padding:9px 12px;cursor:pointer;font-weight:600;white-space:nowrap;display:flex;gap:6px;align-items:center}
+.hbtn:hover{background:rgba(255,255,255,.16)}
+.hbtn.amber{background:var(--amber);border-color:var(--amber);color:#1b1200}
+.hbtn.amber:hover{background:#fbbf24}
+@media(max-width:700px){.brand p{display:none}.brand h1{font-size:13px;line-height:1.2}.pro{display:none}.sbox input{font-size:14px}.lbl{display:none}.hbtn{padding:9px 11px}.logo{width:38px;height:38px;font-size:20px}.wrap{flex-wrap:nowrap}}
+.btn{border:0;border-radius:10px;padding:10px 14px;background:#fff;color:var(--tx);font-weight:700;cursor:pointer;white-space:nowrap}
+.btn.pri{background:var(--amber);color:#1b1200}
+.btn.pri:hover{background:#fbbf24}
+.btn.line{background:#fff;border:1px solid var(--line)}
+.btn.dark{background:#0f172a;color:#fff}
+.btn.danger{background:#fff;border:1px solid #fecaca;color:#b91c1c}
+.btn.ghost{background:transparent}
+main{max-width:1240px;margin:0 auto;padding:14px 12px 40px}
+.stats3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:12px}
+.tile{background:#fff;border-radius:14px;padding:12px 14px;display:flex;gap:12px;align-items:center;box-shadow:0 1px 3px rgba(15,23,42,.06)}
+.tile .ic{font-size:26px}
+.tile small{display:block;color:var(--mut);font-size:11px;letter-spacing:.8px;text-transform:uppercase;font-weight:700}
+.tile b{font-size:24px;font-weight:800}
+@media(max-width:700px){.stats3{grid-template-columns:1fr 1fr 1fr;gap:6px}.tile{padding:8px;flex-direction:column;align-items:flex-start;gap:2px}.tile .ic{display:none}.tile b{font-size:17px}.tile small{font-size:9px;letter-spacing:.3px}}
+.panel{background:#fff;border-radius:14px;padding:12px;margin-bottom:14px;box-shadow:0 1px 3px rgba(15,23,42,.06)}
+.srow{display:flex;gap:10px;flex-wrap:wrap}
+.sbox{flex:1;min-width:220px;position:relative}
+.sbox span{position:absolute;left:12px;top:50%;transform:translateY(-50%);opacity:.5}
+.sbox input{width:100%;border:1px solid var(--line);border-radius:10px;padding:11px 12px 11px 38px;font-size:16px;background:#f8fafc}
+select.sel{border:1px solid var(--line);background:#f8fafc;border-radius:10px;padding:10px 12px;font-size:15px}
+.crow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px}
+.chiplab{font-size:11px;letter-spacing:.8px;text-transform:uppercase;color:var(--mut);font-weight:700;margin-right:2px}
+.chip{border:0;background:transparent;border-radius:999px;padding:7px 14px;cursor:pointer;font-weight:600;color:#334155}
+.chip:hover{background:#f1f5f9}
+.chip.on{background:#0f172a;color:#fff}
+.shown{margin-left:auto;color:var(--mut);font-size:13px}
+.grid{display:grid;grid-template-columns:1fr;gap:14px}
+@media(min-width:640px){.grid{grid-template-columns:repeat(2,1fr)}}
+@media(min-width:1000px){.grid{grid-template-columns:repeat(3,1fr)}}
+.card{background:#fff;border-radius:18px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 1px 3px rgba(15,23,42,.08)}
+.card.sold{opacity:.6}
+.cph{height:240px;background:#dfe5ee center/cover no-repeat;position:relative;cursor:pointer;display:flex;align-items:center;justify-content:center;color:#94a3b8}
+.pin{position:absolute;left:12px;top:12px;background:#0f172a;color:#fbbf24;border-radius:10px;padding:5px 11px;font:700 14px ui-monospace,Menlo,Consolas,monospace}
+.cond{position:absolute;right:12px;top:12px;background:rgba(255,255,255,.95);border-radius:8px;padding:3px 10px;font-size:12px;font-weight:700}
+.c-Nauja{color:#15803d}.c-Naudota{color:#b45309}.c-Restauruota{color:#1d4ed8}.c-Defektuota{color:#b91c1c}
+.cnt{position:absolute;right:12px;bottom:12px;background:rgba(15,23,42,.7);color:#fff;border-radius:8px;padding:2px 9px;font-size:12px}
+.ribbon{position:absolute;left:0;right:0;bottom:0;background:rgba(15,23,42,.75);color:#fff;text-align:center;font-weight:700;padding:4px;font-size:13px}
+.bd{padding:14px 16px 16px;display:flex;flex-direction:column;gap:10px;flex:1}
+.car{color:var(--blue);font-weight:600;font-size:13px;background:#eff6ff;border-radius:8px;padding:5px 9px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tt{font-size:17px;font-weight:800;line-height:1.3;cursor:pointer}
+.oem{background:#f8fafc;border:1px solid var(--line);border-radius:10px;padding:8px 12px}
+.oem .lab{font-size:10px;letter-spacing:.9px;text-transform:uppercase;color:var(--mut);font-weight:700}
+.oem .code{display:flex;justify-content:space-between;gap:8px;align-items:center;font:600 14px ui-monospace,Menlo,Consolas,monospace;word-break:break-all}
+.cp{border:0;background:transparent;cursor:pointer;font-size:16px;color:var(--mut);padding:2px 4px}
+.desc{font-size:13px;color:#475569;white-space:pre-wrap;max-height:112px;overflow:auto;background:#fcfdff;border:1px solid #f1f5f9;border-radius:10px;padding:8px 10px}
+.pfoot{display:flex;justify-content:space-between;align-items:flex-end;gap:10px;margin-top:auto}
+.pfoot small{display:block;color:var(--mut);font-size:11px}
+.price{font-size:26px;font-weight:800;line-height:1.1}
+.qty{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mut)}
+.qty b{color:var(--tx);min-width:44px;text-align:center}
+.qty button{width:30px;height:30px;border-radius:8px;border:1px solid var(--line);background:#fff;cursor:pointer;font-size:16px;font-weight:700}
+.cacts{display:flex;gap:8px}
+.cacts .btn{flex:1;padding:10px 8px;font-size:14px}
+.empty{text-align:center;color:var(--mut);padding:50px 10px}
+.more{display:block;margin:18px auto}
+.overlay{position:fixed;inset:0;background:rgba(15,23,42,.55);z-index:50;display:flex;align-items:flex-end;justify-content:center}
+@media(min-width:700px){.overlay{align-items:center}}
+.sheet{background:#fff;width:100%;max-width:720px;max-height:96vh;overflow:auto;border-radius:18px 18px 0 0;padding:18px;padding-bottom:calc(18px + env(safe-area-inset-bottom))}
+@media(min-width:700px){.sheet{border-radius:18px}}
+.sheet h2{margin:0 0 10px;font-size:20px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.f{display:flex;flex-direction:column;margin-bottom:10px}
+.f label{font-size:12px;color:var(--mut);margin-bottom:3px;font-weight:600}
+.f input,.f select,.f textarea{border:1px solid var(--line);border-radius:10px;padding:10px 11px;font-size:16px;background:#fff;width:100%}
+.photos{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.ph{width:80px;height:80px;border-radius:10px;background:#e5e7eb center/cover;position:relative;border:2px solid transparent}
+.ph.cover{border-color:var(--amber)}
+.ph .x{position:absolute;right:-6px;top:-6px;width:22px;height:22px;border-radius:50%;background:#111;color:#fff;border:0;font-size:13px;line-height:22px;padding:0;cursor:pointer}
+.addph{width:80px;height:80px;border-radius:10px;border:2px dashed #cbd5e1;display:flex;align-items:center;justify-content:center;color:var(--mut);font-size:28px;cursor:pointer}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.actions .btn{flex:1}
+.gal .main{width:100%;aspect-ratio:4/3;background:#e5e7eb center/contain no-repeat;border-radius:12px;border:1px solid var(--line)}
+.thumbs{display:flex;gap:6px;margin:8px 0;overflow-x:auto}
+.thumbs .ph{flex:none;cursor:pointer;width:60px;height:60px}
+.kv{display:grid;grid-template-columns:130px 1fr;gap:5px 10px;margin:10px 0;font-size:14px}
+.kv div:nth-child(odd){color:var(--mut)}
+.kv .pre{white-space:pre-wrap}
+.big{font-size:26px;font-weight:800}
+.menu{position:fixed;right:10px;top:70px;background:#fff;border-radius:12px;box-shadow:0 8px 30px rgba(0,0,0,.3);z-index:60;min-width:270px;padding:6px}
+.menu button{display:block;width:100%;text-align:left;background:none;border:0;padding:10px 12px;border-radius:8px;cursor:pointer}
+.menu button:hover{background:var(--bg)}
+.menu small{display:block;color:var(--mut)}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(20px + env(safe-area-inset-bottom));background:#0f172a;color:#fff;padding:10px 16px;border-radius:10px;z-index:99;max-width:90vw}
+.mono{width:100%;font:12px/1.4 ui-monospace,Menlo,Consolas,monospace;border:1px solid var(--line);border-radius:8px;padding:8px;background:#f8fafc}
+ol.steps{padding-left:20px;margin:8px 0;font-size:14px}ol.steps li{margin-bottom:6px}
+.note{background:#fff7ed;border:1px solid #fed7aa;border-radius:10px;padding:10px 12px;font-size:13px;margin-bottom:10px}
+.sticker{border:2px solid #000;border-radius:6px;padding:10px 12px;width:100%;max-width:340px;margin:8px auto;background:#fff;color:#000;font-family:Arial,sans-serif}
+.sticker .sn{font:800 56px/1 ui-monospace,Menlo,Consolas,monospace;text-align:center;letter-spacing:2px}
+.sticker .st{font-weight:700;font-size:15px;margin-top:6px;text-align:center}
+.sticker .sc{font-size:12px;text-align:center}
+.sticker .so{font:600 13px ui-monospace,Menlo,Consolas,monospace;text-align:center;margin-top:4px;word-break:break-all}
+.sticker .sp{font-weight:800;font-size:20px;text-align:center;margin-top:4px}
+#printarea{display:none}
+@media print{body>*:not(#printarea){display:none!important}#printarea{display:block!important}.sticker{max-width:none;width:90mm;margin:0;page-break-inside:avoid}@page{margin:8mm}}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap">
+  <div class="brand"><div class="logo">🔧</div><div><h1>AUTO DALIŲ SANDĖLIS <span class="pro">PRO</span></h1><p>Originalių detalių katalogas, paieška ir lipdukų sistema</p></div></div>
+  <div class="hbtns">
+    <button class="hbtn" id="exp" title="Išsaugoti kopiją"><span>⬇</span><span class="lbl">Išsaugoti kopiją</span></button>
+    <button class="hbtn" id="imp" title="Įkelti kopiją"><span>⬆</span><span class="lbl">Įkelti kopiją</span></button>
+    <button class="hbtn amber" id="add"><span>＋</span><span class="lbl">Pridėti dalį</span></button>
+    <button class="hbtn" id="syncBtn" style="font-size:13px">☁︎</button>
+    <button class="hbtn" id="menuBtn" aria-label="Meniu">⋮</button>
+  </div>
+</div></header>
+<main>
+  <section class="stats3">
+    <div class="tile"><span class="ic">🗂️</span><div><small>Skirtingų pozicijų</small><b id="stA">0</b></div></div>
+    <div class="tile"><span class="ic">📦</span><div><small>Viso detalių sandėlyje</small><b id="stB">0</b></div></div>
+    <div class="tile"><span class="ic">💶</span><div><small>Bendra sandėlio vertė</small><b id="stC">0 €</b></div></div>
+  </section>
+  <section class="panel">
+    <div class="srow">
+      <div class="sbox"><span>🔍</span><input id="q" type="search" placeholder="Ieškoti: automobilis, OEM, lipduko Nr., pavadinimas" autocomplete="off"></div>
+      <select class="sel" id="sort">
+        <option value="new">Naujausi viršuje</option><option value="old">Seniausi viršuje</option><option value="nr">Pagal lipduko Nr.</option>
+        <option value="pa">Kaina ↑</option><option value="pd">Kaina ↓</option><option value="ab">A–Z</option>
+      </select>
+    </div>
+    <div class="crow" id="chips"></div>
+  </section>
+  <div id="note"></div>
+  <div class="grid" id="grid"></div>
+  <button class="btn line more" id="more" hidden>Rodyti daugiau</button>
+</main>
+<input type="file" id="importFile" hidden>
+<script>
+"use strict";
+const CONDS=["Nauja","Naudota","Restauruota","Defektuota"];
+const PAGE=60;
+// ---------- IndexedDB ----------
+let DB;
+function openDB(){return new Promise((res,rej)=>{
+  const r=indexedDB.open("sandelys",1);
+  r.onupgradeneeded=()=>{const d=r.result;
+    d.createObjectStore("items",{keyPath:"id"});
+    const p=d.createObjectStore("photos",{keyPath:"id"});p.createIndex("itemId","itemId");
+    d.createObjectStore("meta",{keyPath:"key"});};
+  r.onsuccess=()=>{DB=r.result;res()};r.onerror=()=>rej(r.error);});}
+function tx(stores,mode,fn){return new Promise((res,rej)=>{
+  const t=DB.transaction(stores,mode);let out;
+  t.oncomplete=()=>res(out);t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error);
+  out=fn(t);});}
+const rq=r=>new Promise((res,rej)=>{r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
+const getAll=(s)=>tx([s],"readonly",t=>rq(t.objectStore(s).getAll())).then(x=>x);
+async function getAllItems(){const t=DB.transaction(["items"],"readonly");return rq(t.objectStore("items").getAll());}
+async function getPhotos(itemId){const t=DB.transaction(["photos"],"readonly");return rq(t.objectStore("photos").index("itemId").getAll(itemId));}
+async function getMeta(k){const t=DB.transaction(["meta"],"readonly");const r=await rq(t.objectStore("meta").get(k));return r&&r.value;}
+async function setMeta(k,v){await tx(["meta"],"readwrite",t=>{t.objectStore("meta").put({key:k,value:v})});}
+// save item together with its photos (array of dataURL, in order)
+async function saveItem(item,photos,opts){
+  opts=opts||{};
+  const prev=(LM.get(item.id)||{}).photoCount||0;
+  await tx(["items","photos"],"readwrite",t=>{
+    const ps=t.objectStore("photos");
+    const idx=ps.index("itemId").openKeyCursor(IDBKeyRange.only(item.id));
+    idx.onsuccess=()=>{const c=idx.result;if(c){ps.delete(c.primaryKey);c.continue();}
+      else{photos.forEach((d,i)=>ps.put({id:item.id+"_"+i,itemId:item.id,order:i,data:d}));
+           t.objectStore("items").put(item);}};
+  });
+  LM.set(item.id,item);
+  if(!opts.noPush)queuePush(item.id,true,prev);
+}
+// write an item row; optionally dropping cached photos first (used for remote changes / tombstones)
+function writeItem(t,o,dropPhotos){const items=t.objectStore("items");
+  if(!dropPhotos){items.put(o);return;}
+  const ps=t.objectStore("photos");const c=ps.index("itemId").openKeyCursor(IDBKeyRange.only(o.id));
+  c.onsuccess=()=>{const k=c.result;if(k){ps.delete(k.primaryKey);k.continue();}else items.put(o);};}
+const clean=o=>{const n={};for(const k of Object.keys(o))if(k[0]!=="_"&&k!=="photos")n[k]=o[k];return n;};
+// ---------- helpers ----------
+const $=s=>document.querySelector(s);
+function h(tag,attrs,...kids){const e=document.createElement(tag);
+  for(const[k,v]of Object.entries(attrs||{})){
+    if(k==="class")e.className=v;else if(k==="style")e.style.cssText=v;
+    else if(k.startsWith("on"))e.addEventListener(k.slice(2),v);
+    else if(v===true)e.setAttribute(k,"");else if(v!==false&&v!=null)e.setAttribute(k,v);}
+  for(const c of kids.flat())if(c!=null&&c!==false)e.append(c.nodeType?c:document.createTextNode(c));
+  return e;}
+const uid=()=>(crypto.randomUUID?crypto.randomUUID():Date.now().toString(36)+Math.random().toString(36).slice(2,10));
+const eur=n=>(n===""||n==null||isNaN(n))?"–":new Intl.NumberFormat("lt-LT",{style:"currency",currency:"EUR",maximumFractionDigits:2}).format(n);
+const norm=s=>String(s||"").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g,"");
+const compact=s=>s.replace(/[^a-z0-9]/g,"");
+function toast(m,ms=2600){const t=h("div",{class:"toast"},m);document.body.append(t);setTimeout(()=>t.remove(),ms);}
+function loadImg(src){return new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=src;});}
+async function shrink(src,max,q){
+  const img=await loadImg(src);
+  const k=Math.min(1,max/Math.max(img.naturalWidth,img.naturalHeight));
+  const c=document.createElement("canvas");c.width=Math.round(img.naturalWidth*k);c.height=Math.round(img.naturalHeight*k);
+  c.getContext("2d").drawImage(img,0,0,c.width,c.height);
+  return c.toDataURL("image/jpeg",q);}
+async function fileToPhoto(file){
+  const url=URL.createObjectURL(file);
+  try{return await shrink(url,1280,0.75);}finally{URL.revokeObjectURL(url);}}
+// ---------- state ----------
+const LM=new Map();     // id -> item (incl. tombstones)
+let ITEMS=[];           // non-deleted
+let ALL=[];             // incl. tombstones
+const F={q:"",cond:"Visos",sort:"new",limit:PAGE};
+const qtyOf=i=>(i.qty==null||i.qty==="")?1:(+i.qty||0);
+const hayOf=i=>norm([i.nr,i.title,i.car,i.oem,i.condition,i.location,i.notes].join(" "));
+function indexItem(i){i._hay=hayOf(i);i._hayC=compact(i._hay);}
+async function reload(){ALL=await getAllItems();LM.clear();ALL.forEach(i=>LM.set(i.id,i));ITEMS=ALL.filter(i=>!i.deleted);
+  ITEMS.forEach(indexItem);renderChips();render();}
+function filtered(){
+  const toks=norm(F.q).split(/\s+/).filter(Boolean);
+  const a=ITEMS.filter(i=>{
+    if(F.cond!=="Visos"&&i.condition!==F.cond)return false;
+    return toks.every(t=>{const tc=compact(t);return i._hay.includes(t)||(tc&&i._hayC.includes(tc));});});
+  const s=F.sort,cr=i=>i.created||i.updated||0;
+  a.sort((x,y)=>s==="new"?cr(y)-cr(x):s==="old"?cr(x)-cr(y):s==="nr"?String(x.nr).localeCompare(String(y.nr),"lt",{numeric:true}):
+    s==="pa"?(x.sell||0)-(y.sell||0):s==="pd"?(y.sell||0)-(x.sell||0):String(x.title).localeCompare(String(y.title),"lt"));
+  return a;}
+// ---------- rendering ----------
+function renderChips(){
+  const box=$("#chips");
+  box.replaceChildren(h("span",{class:"chiplab"},"Būklė:"),...["Visos",...CONDS].map(c=>
+    h("button",{class:"chip"+(F.cond===c?" on":""),onclick:()=>{F.cond=c;F.limit=PAGE;renderChips();render();}},c)),h("span",{class:"shown",id:"shown"}));}
+function render(){
+  const list=filtered();const grid=$("#grid");grid.replaceChildren();
+  const pcs=ITEMS.reduce((s,i)=>s+qtyOf(i),0),val=ITEMS.reduce((s,i)=>s+(+i.sell||0)*qtyOf(i),0);
+  $("#stA").textContent=ITEMS.length;$("#stB").textContent=pcs+" vnt.";$("#stC").textContent=val.toFixed(2)+" €";
+  const sh=$("#shown");if(sh)sh.replaceChildren("Rodoma: ",h("b",{},String(list.length))," detalių");
+  $("#note").replaceChildren();
+  if(!ITEMS.length)$("#note").append(h("div",{class:"empty"},"Kol kas tuščia. Spausk „Pridėti dalį“ arba „Įkelti kopiją“."));
+  else if(!list.length)$("#note").append(h("div",{class:"empty"},"Nieko nerasta."));
+  list.slice(0,F.limit).forEach(i=>grid.append(card(i)));
+  $("#more").hidden=list.length<=F.limit;}
+function card(i){
+  const q=qtyOf(i),cond=i.condition||"";
+  const im=h("div",{class:"cph",style:i.thumb?`background-image:url(${i.thumb})`:"",onclick:()=>openDetail(i.id)},i.thumb?null:"Be nuotraukos",
+    h("span",{class:"pin"},"📍 "+(i.nr||"–")),cond?h("span",{class:"cond c-"+cond},cond):null,
+    i.photoCount>1?h("span",{class:"cnt"},"📷 "+i.photoCount):null,q===0?h("div",{class:"ribbon"},"IŠPARDUOTA"):null);
+  const oem=i.oem?h("div",{class:"oem"},h("div",{class:"lab"},"Originalus OEM kodas"),
+    h("div",{class:"code"},h("span",{},i.oem),h("button",{class:"cp",title:"Kopijuoti",onclick:e=>{e.stopPropagation();navigator.clipboard&&navigator.clipboard.writeText(i.oem).then(()=>toast("OEM kodas nukopijuotas"),()=>{});}},"⧉"))):null;
+  const qtyBox=h("div",{class:"qty"},"Likutis:",h("button",{onclick:()=>patchItem(i,{qty:Math.max(0,q-1),status:q-1<=0?"Parduota":"Sandėlyje"},false)},"−"),
+    h("b",{},q+" vnt."),h("button",{onclick:()=>patchItem(i,{qty:q+1,status:"Sandėlyje"},false)},"+"));
+  return h("div",{class:"card"+(q===0?" sold":"")},im,
+    h("div",{class:"bd"},i.car?h("div",{class:"car",title:i.car},"🚘 "+i.car):null,
+      h("div",{class:"tt",onclick:()=>openDetail(i.id)},i.title||"(be pavadinimo)"),oem,
+      i.notes?h("div",{class:"desc"},i.notes):null,
+      h("div",{class:"pfoot"},h("div",{},h("small",{},"Kaina"),h("div",{class:"price"},eur(i.sell))),qtyBox),
+      h("div",{class:"cacts"},h("button",{class:"btn dark",onclick:()=>openSticker(i)},"▦ Lipdukas"),
+        h("button",{class:"btn line",onclick:async()=>openForm(i,await loadPhotos(i))},"✎ Redaguoti"),
+        h("button",{class:"btn danger",onclick:async()=>{if(confirm("Ištrinti šią prekę?"))await deleteItem(i);}},"🗑 Ištrinti"))));}
+async function patchItem(i,ch,photosChanged){
+  Object.assign(i,ch,{updated:Date.now()});
+  await tx(["items"],"readwrite",t=>{t.objectStore("items").put(clean(i));});
+  indexItem(i);queuePush(i.id,!!photosChanged,0);render();}
+// ---------- modals ----------
+function modal(content){
+  const ov=h("div",{class:"overlay",onclick:e=>{if(e.target===ov)ov.remove();}},h("div",{class:"sheet"},content));
+  document.body.append(ov);return ov;}
+async function loadPhotos(i){
+  const p=(await getPhotos(i.id)).sort((x,y)=>x.order-y.order).map(x=>x.data);
+  if(p.length>=(i.photoCount||0)||!Cloud.db)return p;
+  try{
+    const {fs,db,code}=Cloud;
+    const snap=await fs.getDocs(fs.query(fs.collection(db,"w",code,"photos"),fs.where("itemId","==",i.id)));
+    const arr=snap.docs.map(d=>d.data()).sort((x,y)=>x.order-y.order).slice(0,i.photoCount);
+    if(arr.length)await tx(["photos"],"readwrite",t=>{arr.forEach(x=>t.objectStore("photos").put({id:i.id+"_"+x.order,itemId:i.id,order:x.order,data:x.data}));});
+    return arr.map(x=>x.data);
+  }catch(e){console.error(e);return p;}}
+const adText=i=>i.notes?`${i.title}\n${i.notes}`:[i.title,i.car?"Skirta: "+i.car:"",i.oem?"Dalies kodas: "+i.oem:"",i.condition?"Būklė: "+i.condition:"",i.sell!==""&&i.sell!=null?"Kaina: "+(+i.sell):""].filter(Boolean).join("\n");
+async function openDetail(id){
+  const i=ITEMS.find(x=>x.id===id);if(!i)return;
+  let photos=[];
+  const main=h("div",{class:"main",style:i.thumb?`background-image:url(${i.thumb})`:""});const thumbs=h("div",{class:"thumbs",style:"display:none"});
+  const show=k=>{if(photos[k])main.style.backgroundImage=`url(${photos[k]})`;};
+  const profit=i.buy!==""&&i.sell!==""&&i.buy!=null&&i.sell!=null?eur(i.sell-i.buy):"";
+  const kv=[["Lipduko Nr.",i.nr],["Automobilis",i.car],["OEM kodas",i.oem],["Būklė",i.condition],["Kiekis",qtyOf(i)+" vnt."],["Vieta",i.location],
+    ["Pirkimo kaina",i.buy!==""&&i.buy!=null?eur(i.buy):""],["Pelnas",profit],["Aprašymas",i.notes],["Pakeista",new Date(i.updated).toLocaleString("lt-LT")]].filter(r=>r[1]!==""&&r[1]!=null);
+  let ov;
+  const sheet=h("div",{},h("div",{class:"gal"},main,thumbs),
+    h("div",{class:"big"},eur(i.sell)),h("h2",{},i.title),
+    h("div",{class:"kv"},kv.flatMap(r=>[h("div",{},r[0]),h("div",{class:r[0]==="Aprašymas"?"pre":""},String(r[1]))])),
+    h("div",{class:"actions"},
+      h("button",{class:"btn pri",onclick:async()=>{const ph=await loadPhotos(i);ov.remove();openForm(i,ph);}},"Redaguoti"),
+      h("button",{class:"btn dark",onclick:()=>{ov.remove();openSticker(i);}},"Lipdukas"),
+      h("button",{class:"btn line",onclick:()=>{const t=adText(i);(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast("Skelbimo tekstas nukopijuotas"),()=>prompt("Nukopijuok:",t));}},"Kopijuoti skelbimo tekstą")),
+    h("div",{class:"actions"},
+      h("button",{class:"btn danger",onclick:async()=>{if(!confirm("Ištrinti šią prekę?"))return;await deleteItem(i);ov.remove();}},"Ištrinti"),
+      h("button",{class:"btn line",onclick:()=>ov.remove()},"Uždaryti")));
+  ov=modal(sheet);
+  loadPhotos(i).then(ps=>{photos=ps;show(0);
+    if(ps.length>1){thumbs.style.display="";ps.forEach((d,k)=>thumbs.append(h("div",{class:"ph",style:`background-image:url(${d})`,onclick:()=>show(k)})));}});}
+async function deleteItem(i){const n={id:i.id,nr:i.nr,deleted:true,updated:Date.now(),pv:Date.now()};
+  const prev=i.photoCount||0;
+  await tx(["items","photos"],"readwrite",t=>writeItem(t,n,true));
+  LM.set(n.id,n);queuePush(n.id,true,prev);
+  await reload();toast("Ištrinta");}
+function nextNr(){const nums=ALL.map(i=>parseInt(i.nr,10)).filter(n=>!isNaN(n));const m=nums.length?Math.max(...nums):0;return String(m+1).padStart(3,"0");}
+function openSticker(i){
+  const st=h("div",{class:"sticker"},h("div",{class:"sn"},i.nr||"–"),h("div",{class:"st"},i.title||""),i.car?h("div",{class:"sc"},i.car):null,
+    i.oem?h("div",{class:"so"},"OEM: "+i.oem):null,h("div",{class:"sp"},eur(i.sell)));
+  let ov;ov=modal(h("div",{},h("h2",{},"Lipdukas"),st,
+    h("div",{class:"actions"},h("button",{class:"btn pri",onclick:()=>{const pa=h("div",{id:"printarea"},st.cloneNode(true));document.body.append(pa);window.print();setTimeout(()=>pa.remove(),800);}},"Spausdinti"),
+      h("button",{class:"btn line",onclick:()=>ov.remove()},"Uždaryti"))));}
+function openForm(item,existingPhotos){
+  const isNew=!item;
+  const it=item||{id:uid(),nr:nextNr(),title:"",car:"",oem:"",condition:"Naudota",buy:"",sell:"",qty:1,location:"",notes:""};
+  let photos=(existingPhotos||[]).slice();const origPhotos=JSON.stringify(photos);
+  const inp={};
+  const field=(k,label,type="text",opts)=>{
+    let el;
+    if(opts){el=h("select",{},...opts.map(o=>h("option",{value:o},o||"—")));el.value=it[k]||opts[0];}
+    else if(type==="area"){el=h("textarea",{rows:4});el.value=it[k]||"";}
+    else{el=h("input",{type:"text",inputmode:type==="number"?"decimal":null,autocomplete:"off"});el.value=(k==="qty"?qtyOf(it):it[k])??"";}
+    inp[k]=el;return h("div",{class:"f"},h("label",{},label),el);};
+  const phBox=h("div",{class:"photos"});
+  const file=h("input",{type:"file",accept:"image/*",multiple:true,hidden:true});
+  const drawPh=()=>{phBox.replaceChildren(...photos.map((d,k)=>h("div",{class:"ph"+(k===0?" cover":""),style:`background-image:url(${d})`,title:"Bakstelk – nustatyti viršeliu",onclick:()=>{photos.unshift(photos.splice(k,1)[0]);drawPh();}},
+      h("button",{class:"x",type:"button",onclick:e=>{e.stopPropagation();photos.splice(k,1);drawPh();}},"×"))),
+    h("div",{class:"addph",onclick:()=>file.click()},"+"));};
+  file.addEventListener("change",async()=>{
+    for(const f of file.files){try{photos.push(await fileToPhoto(f));drawPh();}catch(e){toast("Nepavyko nuskaityti nuotraukos");}}file.value="";});
+  drawPh();
+  let ov;
+  const gen=()=>{
+    const price=String(inp.sell.value).replace(",",".").trim();
+    inp.notes.value=[inp.car.value.trim()?"Skirta: "+inp.car.value.trim():"",inp.oem.value.trim()?"Dalies kodas: "+inp.oem.value.trim():"",
+      "Būklė: Originali (OEM) detalė"+(inp.condition.value?", "+inp.condition.value.toLowerCase():"")+".",price?"Kaina: "+price:""].filter(Boolean).join("\n");};
+  const save=async()=>{
+    const title=inp.title.value.trim();if(!title){toast("Įrašyk pavadinimą");inp.title.focus();return;}
+    const num=v=>{v=String(v).replace(",",".").trim();return v===""?"":+v;};
+    const qs=inp.qty.value.trim(),q=qs===""?1:Math.max(0,parseInt(qs,10)||0);
+    const n={id:it.id,nr:inp.nr.value.trim()||nextNr(),title,car:inp.car.value.trim(),oem:inp.oem.value.trim(),category:it.category||"",specs:it.specs||"",
+      condition:inp.condition.value,buy:num(inp.buy.value),sell:num(inp.sell.value),qty:q,status:q===0?"Parduota":"Sandėlyje",location:inp.location.value.trim(),
+      notes:inp.notes.value.trim(),created:it.created||Date.now(),updated:Date.now(),photoCount:photos.length,
+      pv:JSON.stringify(photos)!==origPhotos?Date.now():(it.pv||it.updated||Date.now()),
+      thumb:photos[0]?await shrink(photos[0],640,0.72):""};
+    await saveItem(n,photos);ov.remove();await reload();toast("Išsaugota");};
+  const sheet=h("div",{},h("h2",{},isNew?"Pridėti dalį":"Redaguoti dalį"),phBox,file,
+    h("div",{class:"row"},field("nr","Lipduko Nr."),field("condition","Būklė","text",CONDS)),
+    field("title","Pavadinimas *"),field("car","Automobilis (modelis, metai)"),
+    h("div",{class:"row"},field("oem","Originalus OEM kodas"),field("qty","Kiekis (vnt.)","number")),
+    h("div",{class:"row"},field("sell","Kaina €","number"),field("buy","Pirkimo kaina € (nebūtina)","number")),
+    field("location","Vieta (lentyna, dėžė – nebūtina)"),
+    field("notes","Aprašymas","area"),
+    h("div",{class:"actions"},h("button",{class:"btn line",type:"button",onclick:gen},"Sugeneruoti aprašymą")),
+    h("div",{class:"actions"},h("button",{class:"btn pri",onclick:save},"Išsaugoti"),h("button",{class:"btn line",onclick:()=>ov.remove()},"Atšaukti")));
+  const dl=h("datalist",{id:"carlist"},...[...new Set(ITEMS.map(i=>i.car).filter(Boolean))].map(c=>h("option",{value:c})));
+  inp.car.setAttribute("list","carlist");sheet.append(dl);
+  ov=modal(sheet);}
+// ---------- export / import ----------
+function download(blob,name){const a=h("a",{href:URL.createObjectURL(blob),download:name});document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},3000);}
+const stamp=()=>new Date().toISOString().slice(0,16).replace(/[:T]/g,"-");
+async function exportData(since){
+  const items=ALL.filter(i=>!since||i.updated>since);
+  if(!items.length){toast("Nėra naujų pakeitimų");return;}
+  const parts=[];
+  for(const i of items){
+    const o=clean(i);
+    if(!i.deleted)o.photos=(await getPhotos(i.id)).sort((a,b)=>a.order-b.order).map(p=>p.data);
+    parts.push(JSON.stringify(o)+"\n");}
+  const name=(since?"sandelys-pakeitimai-":"sandelys-kopija-")+stamp()+".jsonl";
+  const file=new File(parts,name,{type:"application/octet-stream"});
+  if(!since||navigator.share){
+    if(navigator.canShare&&navigator.canShare({files:[file]})&&since){
+      try{await navigator.share({files:[file],title:name});await setMeta("lastExport",Date.now());toast(`Išsiųsta: ${items.length} prekių`);return;}catch(e){if(e.name==="AbortError")return;}}}
+  download(file,name);await setMeta("lastExport",Date.now());toast(`Kopija atsisiųsta (${items.length} prekių)`);}
+async function importLegacy(file){
+  let data=JSON.parse(await file.text());
+  if(!Array.isArray(data)){const k=Object.keys(data||{}).find(k=>Array.isArray(data[k]));data=k?data[k]:[];}
+  let added=0,updated=0,skipped=0;
+  for(const p of data){
+    if(!p||!p.id){continue;}
+    const ts=Date.parse(p.createdAt)||Date.now();const cur=LM.get(p.id);
+    if(cur&&cur.updated>=ts){skipped++;continue;}
+    let photo=p.photo||"";if(photo&&photo.length>450000)photo=await shrink(photo,1280,0.75);
+    const q=p.qty==null?1:+p.qty;
+    const o={id:p.id,nr:String(p.location||""),title:p.name||"",car:p.car||"",oem:p.oem||"",category:"",specs:"",condition:p.condition||"Naudota",buy:"",
+      sell:p.price==null?"":+p.price,qty:q,status:q===0?"Parduota":"Sandėlyje",location:"",notes:p.notes||"",created:ts,updated:ts,pv:ts,photoCount:photo?1:0,
+      thumb:photo?await shrink(photo,640,0.72):""};
+    await saveItem(o,photo?[photo]:[]);cur?updated++:added++;}
+  await reload();toast(`Importuota: naujų ${added}, atnaujinta ${updated}, praleista ${skipped}`,5000);}
+async function importFile(file){
+  const head=(await file.slice(0,4096).text()).trimStart();
+  if(head.startsWith("[")||/^\{\s*"[A-Za-z_]+"\s*:\s*\[/.test(head))return importLegacy(file);
+  const reader=file.stream().getReader();const dec=new TextDecoder();let buf="",added=0,updated=0,skipped=0,bad=0;
+  const local=new Map(ALL.map(i=>[i.id,i]));
+  const handle=async line=>{
+    line=line.trim();if(!line)return;let o;try{o=JSON.parse(line);}catch(e){bad++;return;}
+    if(!o||!o.id){bad++;return;}
+    const cur=local.get(o.id);
+    if(cur&&cur.updated>=o.updated){skipped++;return;}
+    const photos=o.photos||[];delete o.photos;
+    if(o.deleted){
+      await tx(["items","photos"],"readwrite",t=>writeItem(t,o,true));queuePush(o.id,true,(cur&&cur.photoCount)||0);}
+    else{
+      if(!o.created)o.created=o.updated||Date.now();
+      if(!o.pv)o.pv=o.updated||Date.now();
+      if(!o.updated)o.updated=Date.now();if(!o.status)o.status="Sandėlyje";
+      if(o.qty==null)o.qty=1;
+      o.photoCount=photos.length;
+      if(!o.thumb&&photos[0])o.thumb=await shrink(photos[0],640,0.72);
+      await saveItem(o,photos);}
+    local.set(o.id,o);cur?updated++:added++;};
+  for(;;){const{done,value}=await reader.read();if(done)break;
+    buf+=dec.decode(value,{stream:true});const lines=buf.split("\n");buf=lines.pop();
+    for(const l of lines)await handle(l);}
+  await handle(buf);
+  await reload();toast(`Importuota: naujų ${added}, atnaujinta ${updated}, praleista ${skipped}${bad?`, klaidų ${bad}`:""}`,5000);}
+function exportCSV(){
+  const cols=["nr","title","car","oem","condition","qty","sell","buy","location","notes"];
+  const heads=["Lipduko Nr.","Pavadinimas","Automobilis","OEM kodas","Būklė","Kiekis","Kaina","Pirkimo kaina","Vieta","Aprašymas"];
+  const esc=v=>{v=String(v??"");return /[",;\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;};
+  const rows=[heads.join(";"),...ITEMS.map(i=>cols.map(c=>esc(c==="qty"?qtyOf(i):i[c])).join(";"))];
+  download(new Blob(["﻿"+rows.join("\r\n")],{type:"text/csv;charset=utf-8"}),"sandelys-"+stamp()+".csv");}
+// ---------- Cloud sync (Firebase Firestore) ----------
+const Cloud={cfg:null,code:null,db:null,fs:null,unsub:null,state:"off",pending:{},busy:false,timer:null,saveT:null,lastSrv:0};
+const FB="https://www.gstatic.com/firebasejs/10.14.1/";
+const RULES=`rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /w/{code}/{coll}/{doc} {
+      allow read, write: if code.size() >= 16;
+    }
+  }
+}`;
+function setState(st){
+  if(st)Cloud.state=st;const n=Object.keys(Cloud.pending).length;const b=$("#syncBtn");
+  const t={off:["☁︎","Debesis neprijungta"],connecting:["☁︎ …","Jungiamasi"],ok:[n?"☁︎ ↑"+n:"☁︎ ✓",n?"Siunčiama į debesį: "+n:"Sinchronizuota"],
+    offline:["☁︎ ⛔","Nėra ryšio – pakeitimai bus išsiųsti vėliau"],error:["☁︎ ⚠","Sinchronizacijos klaida – bakstelk"]}[Cloud.state]||["☁︎",""];
+  b.textContent=t[0];b.title=t[1];}
+function loadCloudCfg(){try{return JSON.parse(localStorage.getItem("sandelys.cloud")||"null");}catch(e){return null;}}
+function persistPending(){clearTimeout(Cloud.saveT);Cloud.saveT=setTimeout(()=>setMeta("pending",Cloud.pending),400);}
+async function cloudStart(){
+  const s=loadCloudCfg();if(!s||!s.cfg||!s.code){setState("off");return;}
+  Cloud.cfg=s.cfg;Cloud.code=s.code;Cloud.pending=(await getMeta("pending"))||{};
+  setState("connecting");
+  try{
+    const [A,S]=await Promise.all([import(FB+"firebase-app.js"),import(FB+"firebase-firestore.js")]);
+    const app=A.initializeApp(Cloud.cfg);Cloud.fs=S;Cloud.db=S.getFirestore(app);
+  }catch(e){console.error(e);setState(navigator.onLine?"error":"offline");setTimeout(cloudStart,15000);return;}
+  await listen();flush();}
+async function listen(){
+  const {fs,db,code}=Cloud;
+  Cloud.lastSrv=(await getMeta("lastSrv"))||0;const init=!(await getMeta("cloudInit"));
+  const q=fs.query(fs.collection(db,"w",code,"items"),fs.where("srv",">",fs.Timestamp.fromMillis(Math.max(0,Cloud.lastSrv-5000))),fs.orderBy("srv"));
+  let first=true;const remote=new Map();
+  Cloud.unsub=fs.onSnapshot(q,async snap=>{
+    setState(navigator.onLine?"ok":"offline");
+    let changed=false,max=Cloud.lastSrv;
+    for(const ch of snap.docChanges()){
+      if(ch.doc.metadata.hasPendingWrites)continue;
+      const o=ch.doc.data();
+      if(o.srv&&o.srv.toMillis)max=Math.max(max,o.srv.toMillis());
+      delete o.srv;remote.set(o.id,o);
+      if(await applyRemote(o))changed=true;}
+    if(max>Cloud.lastSrv){Cloud.lastSrv=max;await setMeta("lastSrv",max);}
+    if(first){first=false;if(init){await reconcile(remote);await setMeta("cloudInit",1);}}
+    if(changed)await reload();
+  },err=>{console.error(err);setState("error");
+    toast(err&&err.code==="permission-denied"?"Debesies taisyklės neleidžia prieigos – patikrink Firestore taisykles":"Debesies klaida: "+(err&&err.message||err),6000);});}
+async function applyRemote(o){
+  if(!o||!o.id)return false;
+  const cur=LM.get(o.id);
+  if(cur&&cur.updated>=o.updated)return false;
+  const keep=!o.deleted&&cur&&!cur.deleted&&cur.pv===o.pv;
+  await tx(["items","photos"],"readwrite",t=>writeItem(t,o,!keep));
+  LM.set(o.id,o);return true;}
+async function reconcile(remote){
+  let n=0;for(const it of ALL){const r=remote.get(it.id);if(!r||r.updated<it.updated){queuePush(it.id,true,0);n++;}}
+  if(n)toast(`Į debesį keliama prekių: ${n}`,4000);}
+function queuePush(id,photos,prev){
+  if(!Cloud.cfg)return;
+  const p=Cloud.pending[id]||{photos:false,prev:0,v:0};
+  p.photos=p.photos||photos;p.prev=Math.max(p.prev,prev||0);p.v++;Cloud.pending[id]=p;
+  persistPending();setState();flush();}
+async function pushOne(id,p){
+  const {fs,db,code}=Cloud;
+  const it=LM.get(id);if(!it)return;
+  const o=clean(it);o.srv=fs.serverTimestamp();
+  const batch=fs.writeBatch(db);
+  const pd=k=>fs.doc(db,"w",code,"photos",id+"_"+k);
+  if(it.deleted){for(let k=0;k<(p.prev||0);k++)batch.delete(pd(k));}
+  else if(p.photos){
+    const ph=(await getPhotos(id)).sort((a,b)=>a.order-b.order);
+    if(ph.length>=(it.photoCount||0)){   // local cache is complete -> safe to write
+      for(let k=0;k<ph.length;k++){let d=ph[k].data;if(d.length>900000)d=await shrink(d,900,0.6);
+        batch.set(pd(k),{itemId:id,order:k,pv:it.pv||0,data:d});}
+      for(let k=ph.length;k<(p.prev||0);k++)batch.delete(pd(k));}}
+  batch.set(fs.doc(db,"w",code,"items",id),o);
+  await batch.commit();}
+async function flush(){
+  if(Cloud.busy||!Cloud.db)return;Cloud.busy=true;
+  try{
+    for(;;){
+      const id=Object.keys(Cloud.pending)[0];if(!id)break;
+      const p=Cloud.pending[id],v=p.v;
+      await pushOne(id,p);
+      if(Cloud.pending[id]&&Cloud.pending[id].v===v)delete Cloud.pending[id];
+      persistPending();setState("ok");}
+  }catch(e){
+    console.error(e);setState(navigator.onLine?"error":"offline");
+    clearTimeout(Cloud.timer);Cloud.timer=setTimeout(()=>{Cloud.busy=false;flush();},15000);return;}
+  Cloud.busy=false;setState("ok");}
+window.addEventListener("online",()=>{if(Cloud.cfg){if(!Cloud.db)cloudStart();else{Cloud.busy=false;flush();setState("ok");}}});
+window.addEventListener("offline",()=>{if(Cloud.cfg)setState("offline");});
+const DEFAULT_CFG={apiKey:"AIzaSyBmabQoaU6nzhG-IUc6ber_uLYgTT2NAAo",authDomain:"auto-daliu-sandelis.firebaseapp.com",projectId:"auto-daliu-sandelis",storageBucket:"auto-daliu-sandelis.firebasestorage.app",messagingSenderId:"83805351768",appId:"1:83805351768:web:df7a5114c6bbfac33abf2d"};
+const genCode=()=>Array.from(crypto.getRandomValues(new Uint8Array(24)),b=>"abcdefghjkmnpqrstuvwxyz23456789"[b%31]).join("");
+function parseCfg(text){
+  const o={};for(const m of String(text).matchAll(/["']?(\w+)["']?\s*:\s*["']([^"']+)["']/g))o[m[1]]=m[2];
+  return o.apiKey&&o.projectId?o:null;}
+const b64u=s=>btoa(s).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+const unb64u=s=>atob(s.replace(/-/g,"+").replace(/_/g,"/"));
+function joinLink(){const s=loadCloudCfg();return location.href.split("#")[0]+"#join="+b64u(JSON.stringify({c:s.cfg,w:s.code}));}
+function openCloud(){
+  const s=loadCloudCfg();let ov;
+  if(s){
+    const n=Object.keys(Cloud.pending).length;
+    ov=modal(h("div",{},h("h2",{},"☁️ Bendras sandėlys"),
+      h("p",{},`Būsena: ${$("#syncBtn").title}.`+(n?` Laukia išsiuntimo: ${n}.`:"")),
+      h("p",{},"Kitam žmogui nusiųsk prisijungimo nuorodą. Atidarius ją, jo telefonas prisijungs prie to paties sandėlio. Nuoroda yra kaip slaptažodis – niekur jos neskelbk."),
+      h("div",{class:"actions"},
+        h("button",{class:"btn pri",onclick:()=>{const l=joinLink();(navigator.share?navigator.share({title:"Sandėlys",url:l}).catch(()=>{}):navigator.clipboard.writeText(l).then(()=>toast("Nuoroda nukopijuota"),()=>prompt("Nukopijuok:",l)));}},"Dalintis nuoroda"),
+        h("button",{class:"btn line",onclick:()=>{Cloud.busy=false;flush();toast("Siunčiama…");}},"Siųsti dabar")),
+      h("div",{class:"actions"},
+        h("button",{class:"btn danger",onclick:()=>{if(!confirm("Atjungti nuo debesies? Duomenys šiame įrenginyje liks."))return;localStorage.removeItem("sandelys.cloud");setMeta("cloudInit",0).then(()=>setMeta("lastSrv",0)).then(()=>location.reload());}},"Atjungti"),
+        h("button",{class:"btn line",onclick:()=>ov.remove()},"Uždaryti"))));
+    return;}
+  const cfgBox=h("textarea",{class:"mono",rows:6,placeholder:'const firebaseConfig = {\n  apiKey: "...",\n  projectId: "...",\n  ...\n};'});
+  const codeIn=h("input",{type:"text",value:genCode(),class:"mono",autocomplete:"off"});
+  if(DEFAULT_CFG){
+    ov=modal(h("div",{},h("h2",{},"☁️ Bendras sandėlys"),
+      h("p",{},"Sukursiu bendrą sandėlį debesyje ir į jį įkelsiu visas šio įrenginio prekes. Po to galėsi nusiųsti prisijungimo nuorodą kitam žmogui."),
+      h("div",{class:"note"},"Slaptas kodas sugeneruotas automatiškai – jis yra kaip slaptažodis, būna nuorodoje."),
+      h("div",{class:"actions"},
+        h("button",{class:"btn pri",onclick:()=>{localStorage.setItem("sandelys.cloud",JSON.stringify({cfg:DEFAULT_CFG,code:codeIn.value}));location.reload();}},"Sukurti bendrą sandėlį"),
+        h("button",{class:"btn line",onclick:()=>ov.remove()},"Atšaukti"))));
+    return;}
+  ov=modal(h("div",{},h("h2",{},"☁️ Bendras sandėlys (Firebase)"),
+    h("div",{class:"note"},"Vienkartinė sąranka ~5 min. Nemokamo Firebase plano pakanka. Duomenys saugomi tavo Google paskyroje."),
+    h("ol",{class:"steps"},
+      h("li",{},"Atidaryk console.firebase.google.com → „Create a project“ (Analytics gali būti išjungta)."),
+      h("li",{},"Build → Firestore Database → „Create database“ → Production mode → regionas europe-west (arba eur3)."),
+      h("li",{},"Firestore → Rules → ištrink viską, įklijuok taisykles žemiau → Publish."),
+      h("li",{},"Project settings (⚙) → Your apps → </> (Web) → Register app → nukopijuok firebaseConfig."),
+      h("li",{},"Įklijuok jį čia ir spausk „Prisijungti“.")),
+    h("div",{class:"f"},h("label",{},"Firestore taisyklės"),h("textarea",{class:"mono",rows:8,readonly:true},RULES)),
+    h("div",{class:"actions"},h("button",{class:"btn line",onclick:()=>navigator.clipboard.writeText(RULES).then(()=>toast("Taisyklės nukopijuotos"),()=>{})},"Kopijuoti taisykles")),
+    h("div",{class:"f",style:"margin-top:10px"},h("label",{},"firebaseConfig"),cfgBox),
+    h("div",{class:"f"},h("label",{},"Sandėlio slaptas kodas (iš jo sudaroma nuoroda; neskelbk)"),codeIn),
+    h("div",{class:"actions"},
+      h("button",{class:"btn pri",onclick:()=>{
+        const cfg=parseCfg(cfgBox.value);if(!cfg){toast("Nepavyko perskaityti firebaseConfig (reikia bent apiKey ir projectId)",5000);return;}
+        const code=codeIn.value.trim();if(code.length<16||/[^\w-]/.test(code)){toast("Kodas: bent 16 raidžių/skaičių, be tarpų");return;}
+        localStorage.setItem("sandelys.cloud",JSON.stringify({cfg,code}));location.reload();}},"Prisijungti"),
+      h("button",{class:"btn line",onclick:()=>ov.remove()},"Atšaukti"))));}
+window.addEventListener("hashchange",async()=>{if(/^#join=/.test(location.hash)){await handleJoinHash();location.reload();}});
+async function handleJoinHash(){
+  const m=location.hash.match(/^#join=([\w-]+)$/);if(!m)return;
+  try{
+    const j=JSON.parse(unb64u(m[1]));if(!j.c||!j.w||!j.c.apiKey||!j.c.projectId||String(j.w).length<16)throw 0;
+    const cur=loadCloudCfg();
+    if(!cur||cur.code!==j.w){
+      if(!confirm("Prisijungti prie bendro sandėlio? Šio įrenginio prekės bus sujungtos su bendru sandėliu."))return history.replaceState(null,"",location.pathname+location.search);
+      localStorage.setItem("sandelys.cloud",JSON.stringify({cfg:j.c,code:j.w}));
+      await setMeta("cloudInit",0);await setMeta("lastSrv",0);}
+  }catch(e){toast("Nuoroda sugadinta");}
+  history.replaceState(null,"",location.pathname+location.search);}
+// ---------- menu / wiring ----------
+function openMenu(){
+  if($(".menu")){$(".menu").remove();return;}
+  const item=(t,s,fn)=>h("button",{onclick:()=>{m.remove();fn();}},t,h("small",{},s));
+  const m=h("div",{class:"menu"},
+    item("☁️ Bendras sandėlys","sinchronizacija tarp telefonų realiu laiku",openCloud),
+    item("Siųsti pakeitimus failu","tik nauja/pakeista nuo paskutinio siuntimo",async()=>exportData(await getMeta("lastExport")||0)),
+    item("Lentelė (CSV)","be nuotraukų, atidaroma Excel",exportCSV),
+    item("Ištrinti viską","nepaprastai atsargiai",async()=>{if(!confirm("Ištrinti VISĄ sandėlį šiame įrenginyje?"))return;if(!confirm("Tikrai? To atšaukti negalima."))return;
+      await tx(["items","photos","meta"],"readwrite",t=>{["items","photos","meta"].forEach(s=>t.objectStore(s).clear());});await reload();}));
+  document.body.append(m);
+  setTimeout(()=>document.addEventListener("click",function f(e){if(!m.contains(e.target)&&e.target.id!=="menuBtn"){m.remove();}document.removeEventListener("click",f);},{once:false}),0);}
+$("#menuBtn").onclick=openMenu;
+$("#syncBtn").onclick=openCloud;
+$("#add").onclick=()=>openForm();
+$("#exp").onclick=()=>exportData(0);
+$("#imp").onclick=()=>$("#importFile").click();
+$("#more").onclick=()=>{F.limit+=PAGE;render();};
+let qt;$("#q").addEventListener("input",e=>{clearTimeout(qt);qt=setTimeout(()=>{F.q=e.target.value;F.limit=PAGE;render();},120);});
+$("#sort").onchange=e=>{F.sort=e.target.value;F.limit=PAGE;render();};
+$("#importFile").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(f){try{await importFile(f);}catch(err){console.error(err);toast("Importo klaida: "+err.message,6000);}}};
+(async()=>{
+  try{await openDB();}catch(e){document.body.prepend(h("div",{class:"note"},"Šioje naršyklėje (ar privačiame lange) duomenų išsaugoti negalima. Atidaryk įprastame Chrome/Safari lange."));return;}
+  if(navigator.storage&&navigator.storage.persist)navigator.storage.persist();
+  await reload();
+  await handleJoinHash();
+  cloudStart();
+})();
+window.__app={reload,get items(){return ITEMS}};
+</script>
+</body>
+</html>
