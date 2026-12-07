@@ -359,13 +359,15 @@ function oemKeys(i){return String(i.oem||"").toUpperCase().split(/[\/,;()]+/).ma
 function matchText(text){const T=String(text||"").toUpperCase(),C=T.replace(/[^A-Z0-9]/g,"");
   const nums=new Set(T.match(/(?<![0-9])\d{3,5}(?![0-9])/g)||[]);
   const byNr=ITEMS.filter(i=>i.nr&&nums.has(String(i.nr)));
-  const near=(k)=>{if(C.includes(k))return true;if(k.length<7)return false;
-    for(let p=0;p+k.length<=C.length;p++){let d=0;for(let q=0;q<k.length&&d<2;q++)if(C[p+q]!==k[q])d++;if(d<2)return true;}return false;};
-  const byOem=ITEMS.filter(i=>oemKeys(i).some(near));
+  const sc=(k)=>{if(C.includes(k))return 2+k.length/100;if(k.length<7)return 0;
+    for(let p=0;p+k.length<=C.length;p++){let d=0;for(let q=0;q<k.length&&d<2;q++)if(C[p+q]!==k[q])d++;if(d<2)return 1;}return 0;};
+  const score=new Map();ITEMS.forEach(i=>{const v=Math.max(0,...oemKeys(i).map(sc));if(v)score.set(i,v);});
+  const byOem=[...score.keys()].sort((x,y)=>score.get(y)-score.get(x));
+  const topOem=byOem.filter(i=>score.get(i)===score.get(byOem[0]));
   const all=[...new Set([...byNr,...byOem])];
   all.sort((a,b)=>(byNr.includes(b)+byOem.includes(b))-(byNr.includes(a)+byOem.includes(a)));
   const both=all.filter(i=>byNr.includes(i)&&byOem.includes(i));
-  return {byNr,byOem,all,best:both.length===1?both[0]:all.length===1?all[0]:null};}
+  return {byNr,byOem,topOem,all,best:both.length===1?both[0]:all.length===1?all[0]:(!byNr.length&&topOem.length===1?topOem[0]:null)};}
 function imgCanvas(bmp,max){const k=Math.min(1,max/Math.max(bmp.width,bmp.height));const c=document.createElement("canvas");
   c.width=Math.round(bmp.width*k);c.height=Math.round(bmp.height*k);c.getContext("2d").drawImage(bmp,0,0,c.width,c.height);return c;}
 async function detectQR(bmp){
@@ -427,7 +429,7 @@ function matchOCR(o){const m=matchText(o.text),g=matchText(o.good);
   // lipduko Nr. skaičiuojam tik iš patikimai atpažintų žodžių (kad atsitiktiniai skaičiai neatitiktų)
   const byNr=g.byNr,byOem=m.byOem;const all=[...new Set([...byNr,...byOem])];
   const both=all.filter(i=>byNr.includes(i)&&byOem.includes(i));
-  return {byNr,byOem,all,best:both.length===1?both[0]:all.length===1?all[0]:null};}
+  return {byNr,byOem,all,best:both.length===1?both[0]:all.length===1?all[0]:(!byNr.length&&m.topOem.length===1?m.topOem[0]:null)};}
 async function scanFile(f){
   const st=h("p",{},"Ieškau QR kodo…"),res=h("div",{class:"scanres"});let ov;
   ov=modal(h("div",{},h("h2",{},"Lipduko atpažinimas"),st,res,h("div",{class:"actions"},h("button",{class:"btn line",onclick:()=>ov.remove()},"Uždaryti"))));
