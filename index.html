@@ -359,7 +359,9 @@ function oemKeys(i){return String(i.oem||"").toUpperCase().split(/[\/,;()]+/).ma
 function matchText(text){const T=String(text||"").toUpperCase(),C=T.replace(/[^A-Z0-9]/g,"");
   const nums=new Set(T.match(/(?<![0-9])\d{3,5}(?![0-9])/g)||[]);
   const byNr=ITEMS.filter(i=>i.nr&&nums.has(String(i.nr)));
-  const byOem=ITEMS.filter(i=>oemKeys(i).some(k=>C.includes(k)));
+  const near=(k)=>{if(C.includes(k))return true;if(k.length<7)return false;
+    for(let p=0;p+k.length<=C.length;p++){let d=0;for(let q=0;q<k.length&&d<2;q++)if(C[p+q]!==k[q])d++;if(d<2)return true;}return false;};
+  const byOem=ITEMS.filter(i=>oemKeys(i).some(near));
   const all=[...new Set([...byNr,...byOem])];
   all.sort((a,b)=>(byNr.includes(b)+byOem.includes(b))-(byNr.includes(a)+byOem.includes(a)));
   const both=all.filter(i=>byNr.includes(i)&&byOem.includes(i));
@@ -371,6 +373,45 @@ async function detectQR(bmp){
   try{const jq=await loadLib("jsQR",JSQR_URL);for(const mx of [1200,1800,800]){const c=imgCanvas(bmp,mx);
     const d=c.getContext("2d").getImageData(0,0,c.width,c.height);const r=jq(d.data,c.width,c.height,{inversionAttempts:"attemptBoth"});if(r&&r.data)return r.data;}}catch(e){console.warn(e);}
   return null;}
+async function detectBars(bmp){
+  try{if("BarcodeDetector" in window){const r=await new BarcodeDetector({formats:["code_128","code_39","ean_13","data_matrix","itf","codabar"]}).detect(bmp);return (r||[]).map(x=>x.rawValue).join(" ");}}catch(e){}
+  return "";}
+// suranda ryškiausią (baltą) stačiakampį – gamintojo etiketę – ir ją išlygina bei iškerpa
+function labelCrop(bmp){
+  const W=480,k=Math.min(1,W/Math.max(bmp.width,bmp.height)),w=Math.round(bmp.width*k),hh=Math.round(bmp.height*k);
+  const c=document.createElement("canvas");c.width=w;c.height=hh;const x=c.getContext("2d");x.drawImage(bmp,0,0,w,hh);
+  const px=x.getImageData(0,0,w,hh).data,g=new Uint8Array(w*hh),hist=new Array(256).fill(0);
+  for(let i=0;i<w*hh;i++){const v=(.299*px[i*4]+.587*px[i*4+1]+.114*px[i*4+2])|0;g[i]=v;hist[v]++;}
+  let tot=w*hh,sum=0;for(let i=0;i<256;i++)sum+=i*hist[i];let sb=0,wb=0,mx=0,th=128;
+  for(let t=0;t<256;t++){wb+=hist[t];if(!wb)continue;const wf=tot-wb;if(!wf)break;sb+=t*hist[t];const mb=sb/wb,mf=(sum-sb)/wf,v=wb*wf*(mb-mf)*(mb-mf);if(v>mx){mx=v;th=t;}}
+  // užpildom tekstą etiketėje: 1 pikselio "uždarymas" per mažą suliejimą
+  {let acc=0,p98=255;for(let t=255;t>=0;t--){acc+=hist[t];if(acc>=tot*0.02){p98=t;break;}}th=Math.max(th,Math.round(p98*0.65));}
+  const m=new Uint8Array(w*hh);for(let i=0;i<w*hh;i++)m[i]=g[i]>th?1:0;
+  const m2=new Uint8Array(w*hh);const R=4;
+  for(let y=0;y<hh;y++)for(let xx=0;xx<w;xx++){if(m[y*w+xx]){for(let dy=-R;dy<=R;dy+=2)for(let dx=-R;dx<=R;dx+=2){const yy=y+dy,x2=xx+dx;if(yy>=0&&yy<hh&&x2>=0&&x2<w)m2[yy*w+x2]=1;}}}
+  const lab=new Int32Array(w*hh);let best=null,id=0;
+  for(let i=0;i<w*hh;i++){if(!m2[i]||lab[i])continue;id++;const st=[i];lab[i]=id;const pts=[];
+    while(st.length){const p=st.pop();pts.push(p);const py=(p/w)|0,pxx=p-py*w;
+      if(pxx>0&&m2[p-1]&&!lab[p-1]){lab[p-1]=id;st.push(p-1);}if(pxx<w-1&&m2[p+1]&&!lab[p+1]){lab[p+1]=id;st.push(p+1);}
+      if(py>0&&m2[p-w]&&!lab[p-w]){lab[p-w]=id;st.push(p-w);}if(py<hh-1&&m2[p+w]&&!lab[p+w]){lab[p+w]=id;st.push(p+w);}}
+    if(!best||pts.length>best.length)best=pts;}
+  if(!best||best.length<w*hh*0.03||best.length>w*hh*0.9)return null;
+  let cx=0,cy=0;for(const p of best){cy+=(p/w)|0;cx+=p%w;}cx/=best.length;cy/=best.length;
+  let a=0,b=0,cc=0;for(const p of best){const dy=((p/w)|0)-cy,dx=p%w-cx;a+=dx*dx;b+=dy*dy;cc+=dx*dy;}
+  // kampas: mažiausio apimančio stačiakampio plotas (tik kontūro taškai)
+  const edge=[];for(const p of best){const py=(p/w)|0,pxx=p-py*w;
+    if(pxx===0||pxx===w-1||py===0||py===hh-1||!m2[p-1]||!m2[p+1]||!m2[p-w]||!m2[p+w])edge.push(pxx,py);}
+  let bestA=1e18,th2=0,x0=0,x1=0,y0=0,y1=0;
+  for(let deg=-45;deg<=45;deg+=1){const t=deg*Math.PI/180,co=Math.cos(t),si=Math.sin(t);
+    let a0=1e9,a1=-1e9,b0=1e9,b1=-1e9;
+    for(let i=0;i<edge.length;i+=2){const dx=edge[i]-cx,dy=edge[i+1]-cy,qx=co*dx+si*dy,qy=-si*dx+co*dy;
+      if(qx<a0)a0=qx;if(qx>a1)a1=qx;if(qy<b0)b0=qy;if(qy>b1)b1=qy;}
+    const ar=(a1-a0)*(b1-b0);if(ar<bestA){bestA=ar;th2=t;x0=a0;x1=a1;y0=b0;y1=b1;}}
+  const pad=6,cw=(x1-x0+2*pad)/k,ch=(y1-y0+2*pad)/k,s=Math.min(2,2000/Math.max(cw,ch));
+  const o=document.createElement("canvas");o.width=Math.round(cw*s);o.height=Math.round(ch*s);const ox=o.getContext("2d");
+  ox.fillStyle="#fff";ox.fillRect(0,0,o.width,o.height);
+  ox.scale(s,s);ox.translate((pad-x0)/k,(pad-y0)/k);ox.rotate(-th2);ox.translate(-cx/k,-cy/k);ox.drawImage(bmp,0,0);
+  return o;}
 let OCRW=null;
 function rotCanvas(bmp,max,deg){const k=Math.min(1,max/Math.max(bmp.width,bmp.height)),w=Math.round(bmp.width*k),hh=Math.round(bmp.height*k);
   const c=document.createElement("canvas"),sw=deg%180!==0;c.width=sw?hh:w;c.height=sw?w:hh;const x=c.getContext("2d");
@@ -394,11 +435,14 @@ async function scanFile(f){
   const qr=await detectQR(bmp);
   if(qr){const it=itemFromQR(qr);if(it){ov.remove();openDetail(it.id);return;}st.textContent="QR nuskaitytas, bet tokios prekės sandėlyje nėra: "+qr;return;}
   let m=null,text="";const seen=new Set();
-  try{for(const deg of [0,90,270,180]){
-      st.textContent="QR nerasta – skaitau tekstą"+(deg?" (pasuktą "+deg+"°)":"")+"… pirmą kartą gali užtrukti ~20 s";
-      const o=await ocrText(bmp,x=>{st.textContent="Skaitau tekstą: "+x;},deg);if(!ov.isConnected)return;
+  try{const bt=await detectBars(bmp);if(bt){const mb=matchText(bt);if(mb.best){ov.remove();openDetail(mb.best.id);toast("Rasta pagal brūkšninį kodą");return;}}}catch(e){}
+  let lc=null;try{lc=labelCrop(bmp);}catch(e){console.warn(e);}
+  try{for(const src of (lc?[lc,bmp]:[bmp])){for(const deg of [0,180,90,270]){
+      st.textContent=(src===lc?"Skaitau etiketę":"Skaitau visą nuotrauką")+(deg?" (pasuktą "+deg+"°)":"")+"… pirmą kartą gali užtrukti ~20 s";
+      const o=await ocrText(src,x=>{st.textContent="Skaitau tekstą: "+x;},deg);if(!ov.isConnected)return;
       const mm=matchOCR(o);if(o.text.replace(/[^A-Za-z0-9]/g,"").length>text.replace(/[^A-Za-z0-9]/g,"").length)text=o.text;
       if(mm.best){m=mm;break;}mm.all.forEach(i=>seen.add(i));}
+      if(m)break;}
   }catch(e){console.error(e);st.textContent="Teksto atpažinimas nepavyko (pirmam kartui reikia interneto).";return;}
   if(m&&m.best){ov.remove();openDetail(m.best.id);toast("Rasta pagal "+(m.byNr.includes(m.best)?"lipduko Nr.":"OEM kodą"));return;}
   const all=[...seen];const ta=h("textarea",{class:"scantxt",rows:4});ta.value=text.trim();
