@@ -119,6 +119,10 @@ ol.steps{padding-left:20px;margin:8px 0;font-size:14px}ol.steps li{margin-bottom
 .sticker .sc{font-size:12px;text-align:center}
 .sticker .so{font:600 13px ui-monospace,Menlo,Consolas,monospace;text-align:center;margin-top:4px;word-break:break-all}
 .sticker .sp{font-weight:800;font-size:20px;text-align:center;margin-top:4px}
+.sticker .sq{display:block;margin:6px auto 0;width:110px;height:110px;image-rendering:pixelated}
+.scanbtn{font-size:20px;padding:8px 12px}
+.scanres{display:flex;flex-direction:column;gap:8px;margin:10px 0}.scanres button{text-align:left}
+.scantxt{width:100%;font:13px ui-monospace,Menlo,Consolas,monospace;border:1px solid var(--line);border-radius:8px;padding:8px}
 #printarea{display:none}
 @media print{body>*:not(#printarea){display:none!important}#printarea{display:block!important}.sticker{max-width:none;width:90mm;margin:0;page-break-inside:avoid}@page{margin:8mm}}
 </style>
@@ -143,6 +147,8 @@ ol.steps{padding-left:20px;margin:8px 0;font-size:14px}ol.steps li{margin-bottom
   <section class="panel">
     <div class="srow">
       <div class="sbox"><span>🔍</span><input id="q" type="search" placeholder="Ieškoti: automobilis, OEM, lipduko Nr., pavadinimas" autocomplete="off"></div>
+      <button class="btn line scanbtn" id="scanBtn" title="Nufotografuoti lipduką ir rasti prekę" aria-label="Skenuoti lipduką">📷</button>
+      <input type="file" id="scanFile" accept="image/*" capture="environment" hidden>
       <select class="sel" id="sort">
         <option value="new">Naujausi viršuje</option><option value="old">Seniausi viršuje</option><option value="nr">Pagal lipduko Nr.</option>
         <option value="pa">Kaina ↑</option><option value="pd">Kaina ↓</option><option value="ab">A–Z</option>
@@ -331,9 +337,74 @@ function nextNr(){const nums=ALL.map(i=>parseInt(i.nr,10)).filter(n=>!isNaN(n));
 function openSticker(i){
   const st=h("div",{class:"sticker"},h("div",{class:"sn"},i.nr||"–"),h("div",{class:"st"},i.title||""),i.car?h("div",{class:"sc"},i.car):null,
     i.oem?h("div",{class:"so"},"OEM: "+i.oem):null,h("div",{class:"sp"},eur(i.sell)));
+  const qi=h("img",{class:"sq",alt:"QR"});st.append(qi);
+  loadLib("qrcode",QR_URL).then(qr=>{const q=qr(0,"M");q.addData(qrPayload(i));q.make();qi.src=q.createDataURL(4,2);}).catch(()=>qi.remove());
   let ov;ov=modal(h("div",{},h("h2",{},"Lipdukas"),st,
     h("div",{class:"actions"},h("button",{class:"btn pri",onclick:()=>{const pa=h("div",{id:"printarea"},st.cloneNode(true));document.body.append(pa);window.print();setTimeout(()=>pa.remove(),800);}},"Spausdinti"),
       h("button",{class:"btn line",onclick:()=>ov.remove()},"Uždaryti"))));}
+// ---------- lipduko skenavimas (QR / Nr. / OEM) ----------
+const QR_URL="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js",
+  JSQR_URL="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.min.js",
+  TESS_URL="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js";
+const LIBS={};
+function loadLib(k,url){return LIBS[k]||(LIBS[k]=new Promise((res,rej)=>{const sc=document.createElement("script");sc.src=url;
+  sc.onload=()=>window[k]?res(window[k]):rej(new Error(k));sc.onerror=()=>{delete LIBS[k];rej(new Error("Nepavyko įkelti "+k));};document.head.append(sc);}));}
+function qrPayload(i){return Cloud.code?itemLink(i):"SANDELYS:"+(i.nr||i.id);}
+function itemFromQR(t){t=String(t||"").trim();
+  const m=t.match(/[#&]i=([^&]+)/);if(m){const id=decodeURIComponent(m[1]);const it=ITEMS.find(x=>x.id===id);if(it)return it;}
+  const n=t.match(/^SANDELYS:(.+)$/i);if(n)return ITEMS.find(x=>String(x.nr)===n[1]||x.id===n[1]);
+  return ITEMS.find(x=>String(x.nr)===t);}
+function oemKeys(i){return String(i.oem||"").toUpperCase().split(/[\/,;()]+/).map(p=>p.replace(/(^|\s)[A-ZĄČĘĖĮŠŲŪŽ]{3,}(?=\s|$)/g," ").replace(/[^A-Z0-9]/g,""))
+  .filter(k=>k.length>=6&&/\d/.test(k));}
+function matchText(text){const T=String(text||"").toUpperCase(),C=T.replace(/[^A-Z0-9]/g,"");
+  const nums=new Set(T.match(/(?<![0-9])\d{3,5}(?![0-9])/g)||[]);
+  const byNr=ITEMS.filter(i=>i.nr&&nums.has(String(i.nr)));
+  const byOem=ITEMS.filter(i=>oemKeys(i).some(k=>C.includes(k)));
+  const all=[...new Set([...byNr,...byOem])];
+  all.sort((a,b)=>(byNr.includes(b)+byOem.includes(b))-(byNr.includes(a)+byOem.includes(a)));
+  const both=all.filter(i=>byNr.includes(i)&&byOem.includes(i));
+  return {byNr,byOem,all,best:both.length===1?both[0]:all.length===1?all[0]:null};}
+function imgCanvas(bmp,max){const k=Math.min(1,max/Math.max(bmp.width,bmp.height));const c=document.createElement("canvas");
+  c.width=Math.round(bmp.width*k);c.height=Math.round(bmp.height*k);c.getContext("2d").drawImage(bmp,0,0,c.width,c.height);return c;}
+async function detectQR(bmp){
+  try{if("BarcodeDetector" in window){const r=await new BarcodeDetector({formats:["qr_code"]}).detect(bmp);if(r&&r.length)return r[0].rawValue;}}catch(e){}
+  try{const jq=await loadLib("jsQR",JSQR_URL);for(const mx of [1200,1800,800]){const c=imgCanvas(bmp,mx);
+    const d=c.getContext("2d").getImageData(0,0,c.width,c.height);const r=jq(d.data,c.width,c.height,{inversionAttempts:"attemptBoth"});if(r&&r.data)return r.data;}}catch(e){console.warn(e);}
+  return null;}
+let OCRW=null;
+function rotCanvas(bmp,max,deg){const k=Math.min(1,max/Math.max(bmp.width,bmp.height)),w=Math.round(bmp.width*k),hh=Math.round(bmp.height*k);
+  const c=document.createElement("canvas"),sw=deg%180!==0;c.width=sw?hh:w;c.height=sw?w:hh;const x=c.getContext("2d");
+  x.translate(c.width/2,c.height/2);x.rotate(deg*Math.PI/180);x.drawImage(bmp,-w/2,-hh/2,w,hh);
+  const d=x.getImageData(0,0,c.width,c.height),p=d.data;
+  for(let q=0;q<p.length;q+=4){const g=.299*p[q]+.587*p[q+1]+.114*p[q+2];p[q]=p[q+1]=p[q+2]=g;}x.putImageData(d,0,0);return c;}
+async function ocrText(bmp,prog,deg){const T=await loadLib("Tesseract",TESS_URL);
+  if(!OCRW)OCRW=T.createWorker("eng",1,{logger:m=>{if(m.status&&prog)prog(m.status+(m.progress?" "+Math.round(m.progress*100)+"%":""));}});
+  const w=await OCRW;const r=await w.recognize(rotCanvas(bmp,2200,deg||0));
+  const good=(r.data.words||[]).filter(x=>x.confidence>=70).map(x=>x.text).join(" ");
+  return {text:r.data.text||"",good};}
+function matchOCR(o){const m=matchText(o.text),g=matchText(o.good);
+  // lipduko Nr. skaičiuojam tik iš patikimai atpažintų žodžių (kad atsitiktiniai skaičiai neatitiktų)
+  const byNr=g.byNr,byOem=m.byOem;const all=[...new Set([...byNr,...byOem])];
+  const both=all.filter(i=>byNr.includes(i)&&byOem.includes(i));
+  return {byNr,byOem,all,best:both.length===1?both[0]:all.length===1?all[0]:null};}
+async function scanFile(f){
+  const st=h("p",{},"Ieškau QR kodo…"),res=h("div",{class:"scanres"});let ov;
+  ov=modal(h("div",{},h("h2",{},"Lipduko atpažinimas"),st,res,h("div",{class:"actions"},h("button",{class:"btn line",onclick:()=>ov.remove()},"Uždaryti"))));
+  let bmp;try{bmp=await createImageBitmap(f);}catch(e){st.textContent="Nepavyko nuskaityti nuotraukos.";return;}
+  const qr=await detectQR(bmp);
+  if(qr){const it=itemFromQR(qr);if(it){ov.remove();openDetail(it.id);return;}st.textContent="QR nuskaitytas, bet tokios prekės sandėlyje nėra: "+qr;return;}
+  let m=null,text="";const seen=new Set();
+  try{for(const deg of [0,90,270,180]){
+      st.textContent="QR nerasta – skaitau tekstą"+(deg?" (pasuktą "+deg+"°)":"")+"… pirmą kartą gali užtrukti ~20 s";
+      const o=await ocrText(bmp,x=>{st.textContent="Skaitau tekstą: "+x;},deg);if(!ov.isConnected)return;
+      const mm=matchOCR(o);if(o.text.replace(/[^A-Za-z0-9]/g,"").length>text.replace(/[^A-Za-z0-9]/g,"").length)text=o.text;
+      if(mm.best){m=mm;break;}mm.all.forEach(i=>seen.add(i));}
+  }catch(e){console.error(e);st.textContent="Teksto atpažinimas nepavyko (pirmam kartui reikia interneto).";return;}
+  if(m&&m.best){ov.remove();openDetail(m.best.id);toast("Rasta pagal "+(m.byNr.includes(m.best)?"lipduko Nr.":"OEM kodą"));return;}
+  const all=[...seen];const ta=h("textarea",{class:"scantxt",rows:4});ta.value=text.trim();
+  st.textContent=all.length?"Rasta kelios galimos prekės – pasirink:":"Pagal lipduką prekės nerasta. Atpažintas tekstas (gali pataisyti ir ieškoti):";
+  res.replaceChildren(...all.slice(0,10).map(i=>h("button",{class:"btn line",onclick:()=>{ov.remove();openDetail(i.id);}},"📍 "+(i.nr||"–")+" · "+(i.title||"")+(i.oem?" · "+i.oem:""))),
+    ta,h("button",{class:"btn pri",onclick:()=>{const q=$("#q");q.value=ta.value.replace(/\s+/g," ").trim();F.q=q.value;F.limit=PAGE;render();ov.remove();}},"Ieškoti su šiuo tekstu"));}
 function openForm(item,existingPhotos){if(isRO()){toast("Tik peržiūra – redaguoti gali tik prisijungę redaguotojai");return;}
   const isNew=!item;
   const it=item||{id:uid(),nr:nextNr(),title:"",car:"",oem:"",condition:"Naudota",buy:"",sell:"",qty:1,location:"",notes:""};
@@ -667,6 +738,8 @@ $("#add").onclick=()=>openForm();
 $("#exp").onclick=()=>exportData(0);
 $("#imp").onclick=()=>$("#importFile").click();
 $("#more").onclick=()=>{F.limit+=PAGE;render();};
+$("#scanBtn").addEventListener("click",()=>$("#scanFile").click());
+$("#scanFile").addEventListener("change",e=>{const f=e.target.files[0];e.target.value="";if(f)scanFile(f);});
 let qt;$("#q").addEventListener("input",e=>{clearTimeout(qt);qt=setTimeout(()=>{F.q=e.target.value;F.limit=PAGE;render();},120);});
 $("#sort").onchange=e=>{F.sort=e.target.value;F.limit=PAGE;render();};
 $("#importFile").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(f){try{await importFile(f);}catch(err){console.error(err);toast("Importo klaida: "+err.message,6000);}}};
