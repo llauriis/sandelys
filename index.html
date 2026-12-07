@@ -154,7 +154,7 @@ ol.steps{padding-left:20px;margin:8px 0;font-size:14px}ol.steps li{margin-bottom
         <option value="pa">Kaina ↑</option><option value="pd">Kaina ↓</option><option value="ab">A–Z</option>
       </select>
     </div>
-    <div class="crow" id="chips"></div>
+    <div class="crow" id="chips" style="flex-direction:column;align-items:flex-start;gap:6px"></div>
   </section>
   <div id="note"></div>
   <div class="grid" id="grid"></div>
@@ -232,7 +232,14 @@ async function fileToPhoto(file){
 const LM=new Map();     // id -> item (incl. tombstones)
 let ITEMS=[];           // non-deleted
 let ALL=[];             // incl. tombstones
-const F={q:"",cond:"Visos",sort:"new",limit:PAGE};
+const F={q:"",cond:"Visos",type:"Visos",nocode:false,sort:"new",limit:PAGE};
+// norm() pašalina diakritikus, todėl šablonai be lietuviškų raidžių
+// tikrinimo eilė svarbi: „veidrodis su posūkio žibintu“ – veidrodis, ne žibintas
+const TYPES=[["Veidrodžiai",/veidrod/],["Ratlankiai",/ratlank|padang/],["Žibintai",/zibint|lempa|lempos|\bfara/],["Bamperiai",/bamper|buferi/],
+  ["Kėbulo dalys",/sparn|durel|dangt|grotel|\bsija|stiprint|\bremas|apdail|laikikl|juost|skyd|zaliuz|spoiler/]];
+const typeOf=i=>{if(i.category&&String(i.category).trim())return String(i.category).trim();const t=norm(i.title||"");for(const [n,re] of TYPES)if(re.test(t))return n;return "Kita";};
+// OEM kodas laikomas esančiu, jei lauke yra bent vienas ≥5 simbolių žodis su skaitmeniu ir nėra žodžio „nenustatyt“
+const hasCode=i=>{const o=String(i.oem||"");if(/nenustat/i.test(o))return false;return o.split(/[\s,;/()]+/).some(w=>w.replace(/[.\-]/g,"").length>=5&&/\d/.test(w));};
 const qtyOf=i=>(i.qty==null||i.qty==="")?1:(+i.qty||0);
 const hayOf=i=>norm([i.nr,i.title,i.car,i.oem,i.condition,i.location,i.notes].join(" "));
 function indexItem(i){i._hay=hayOf(i);i._hayC=compact(i._hay);}
@@ -242,6 +249,8 @@ function filtered(){
   const toks=norm(F.q).split(/\s+/).filter(Boolean);
   const a=ITEMS.filter(i=>{
     if(F.cond!=="Visos"&&i.condition!==F.cond)return false;
+    if(F.type!=="Visos"&&typeOf(i)!==F.type)return false;
+    if(F.nocode&&hasCode(i))return false;
     return toks.every(t=>{const tc=compact(t);return i._hay.includes(t)||(tc&&i._hayC.includes(tc));});});
   const s=F.sort,cr=i=>i.created||i.updated||0;
   a.sort((x,y)=>s==="new"?cr(y)-cr(x):s==="old"?cr(x)-cr(y):s==="nr"?String(x.nr).localeCompare(String(y.nr),"lt",{numeric:true}):
@@ -250,8 +259,18 @@ function filtered(){
 // ---------- rendering ----------
 function renderChips(){
   const box=$("#chips");
-  box.replaceChildren(h("span",{class:"chiplab"},"Būklė:"),...["Visos",...CONDS].map(c=>
-    h("button",{class:"chip"+(F.cond===c?" on":""),onclick:()=>{F.cond=c;F.limit=PAGE;renderChips();render();}},c)),h("span",{class:"shown",id:"shown"}));}
+  const go=()=>{F.limit=PAGE;renderChips();render();};
+  const cnt={};ITEMS.forEach(i=>{const t=typeOf(i);cnt[t]=(cnt[t]||0)+1;});
+  const ORDER=["Žibintai","Bamperiai","Veidrodžiai","Ratlankiai","Kėbulo dalys"];
+  const types=["Visos",...ORDER.filter(t=>cnt[t]),...Object.keys(cnt).filter(t=>!ORDER.includes(t)).sort((a,b)=>a==="Kita"?1:b==="Kita"?-1:a.localeCompare(b,"lt"))];
+  const inType=ITEMS.filter(i=>F.type==="Visos"||typeOf(i)===F.type);
+  const nNo=inType.filter(i=>!hasCode(i)).length;
+  box.replaceChildren(
+    h("div",{class:"crow",style:"margin:0"},h("span",{class:"chiplab"},"Detalė:"),...types.map(t=>
+      h("button",{class:"chip"+(F.type===t?" on":""),onclick:()=>{F.type=t;go();}},t==="Visos"?"Visos":`${t} (${cnt[t]})`)),
+      h("button",{class:"chip"+(F.nocode?" on":""),style:"border:1px solid #f59e0b",title:"Rodyti tik prekes, kurių OEM kodas nežinomas",onclick:()=>{F.nocode=!F.nocode;go();}},`Be OEM kodo (${nNo})`)),
+    h("div",{class:"crow",style:"margin:0"},h("span",{class:"chiplab"},"Būklė:"),...["Visos",...CONDS].map(c=>
+      h("button",{class:"chip"+(F.cond===c?" on":""),onclick:()=>{F.cond=c;go();}},c)),h("span",{class:"shown",id:"shown"})));}
 function render(){
   const list=filtered();const grid=$("#grid");grid.replaceChildren();
   const pcs=ITEMS.reduce((s,i)=>s+qtyOf(i),0),val=ITEMS.reduce((s,i)=>s+(+i.sell||0)*qtyOf(i),0);
