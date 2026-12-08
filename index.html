@@ -61,8 +61,8 @@ select.sel{border:1px solid var(--line);background:#f8fafc;border-radius:10px;pa
 .pin{position:absolute;left:12px;top:12px;background:#0f172a;color:#fbbf24;border-radius:10px;padding:5px 11px;font:700 14px ui-monospace,Menlo,Consolas,monospace}
 .cond{position:absolute;right:60px;top:14px;background:rgba(255,255,255,.95);border-radius:8px;padding:3px 10px;font-size:12px;font-weight:700}
 .c-Nauja{color:#15803d}.c-Naudota{color:#b45309}.c-Restauruota{color:#1d4ed8}.c-Defektuota{color:#b91c1c}
-.lbl{position:absolute;right:10px;top:8px;width:42px;height:42px;border-radius:10px;border:2px solid #94a3b8;background:rgba(255,255,255,.95);color:transparent;font:800 26px/38px system-ui,sans-serif;text-align:center;cursor:pointer;padding:0;box-shadow:0 1px 4px rgba(0,0,0,.25)}
-.lbl.on{background:#16a34a;border-color:#15803d;color:#fff}
+.numchk{position:absolute;right:10px;top:8px;width:42px;height:42px;border-radius:10px;border:2px solid #94a3b8;background:rgba(255,255,255,.95);color:transparent;font:800 26px/38px system-ui,sans-serif;text-align:center;cursor:pointer;padding:0;box-shadow:0 1px 4px rgba(0,0,0,.25)}
+.numchk.on{background:#16a34a;border-color:#15803d;color:#fff}
 .pin.ok{box-shadow:0 0 0 3px #16a34a}
 .cnt{position:absolute;right:12px;bottom:12px;background:rgba(15,23,42,.7);color:#fff;border-radius:8px;padding:2px 9px;font-size:12px}
 .ribbon{position:absolute;left:0;right:0;bottom:0;background:rgba(15,23,42,.75);color:#fff;text-align:center;font-weight:700;padding:4px;font-size:13px}
@@ -293,7 +293,7 @@ function card(i){
   const q=qtyOf(i),cond=i.condition||"";
   const im=h("div",{class:"cph",style:i.thumb?`background-image:url(${i.thumb})`:"",onclick:()=>openDetail(i.id)},i.thumb?null:"Be nuotraukos",
     h("span",{class:"pin"+(i.labeled?" ok":"")},"📍 "+(i.nr||"–")),cond?h("span",{class:"cond c-"+cond},cond):null,
-    h("button",{class:"lbl"+(i.labeled?" on":""),title:i.labeled?"Sunumeruota – lipdukas užklijuotas (spausk, kad atžymėtum)":"Nesunumeruota – spausk, kai užklijuosi lipduką su Nr.",
+    h("button",{class:"numchk"+(i.labeled?" on":""),title:i.labeled?"Sunumeruota – lipdukas užklijuotas (spausk, kad atžymėtum)":"Nesunumeruota – spausk, kai užklijuosi lipduką su Nr.",
       onclick:e=>{e.stopPropagation();patchItem(i,{labeled:!i.labeled},false).then(()=>{renderChips();toast(i.labeled?`Nr. ${i.nr} pažymėta kaip sunumeruota`:`Nr. ${i.nr} – žymė nuimta`);});}},"✓"),
     i.photoCount>1?h("span",{class:"cnt"},"📷 "+i.photoCount):null,q===0?h("div",{class:"ribbon"},"IŠPARDUOTA"):null);
   const oem=i.oem?h("div",{class:"oem"},h("div",{class:"lab"},"Originalus OEM kodas"),
