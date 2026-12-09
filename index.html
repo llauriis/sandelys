@@ -63,6 +63,8 @@ select.sel{border:1px solid var(--line);background:#f8fafc;border-radius:10px;pa
 .c-Nauja{color:#15803d}.c-Naudota{color:#b45309}.c-Restauruota{color:#1d4ed8}.c-Defektuota{color:#b91c1c}
 .numchk{position:absolute;right:10px;top:8px;width:42px;height:42px;border-radius:10px;border:2px solid #94a3b8;background:rgba(255,255,255,.95);color:transparent;font:800 26px/38px system-ui,sans-serif;text-align:center;cursor:pointer;padding:0;box-shadow:0 1px 4px rgba(0,0,0,.25)}
 body.ro .numchk{display:none}
+body.ro .valtile{display:none}
+body.ro .stats3{grid-template-columns:1fr 1fr!important}
 .numchk.on{background:#16a34a;border-color:#15803d;color:#fff}
 .pin.ok{box-shadow:0 0 0 3px #16a34a}
 .cnt{position:absolute;right:12px;bottom:12px;background:rgba(15,23,42,.7);color:#fff;border-radius:8px;padding:2px 9px;font-size:12px}
@@ -135,7 +137,7 @@ ol.steps{padding-left:20px;margin:8px 0;font-size:14px}ol.steps li{margin-bottom
 <header class="top"><div class="wrap">
   <div class="brand"><div class="logo">🔧</div><div><h1>AUTO DALIŲ SANDĖLIS <span class="pro">PRO</span></h1><p>Originalių detalių katalogas, paieška ir lipdukų sistema</p></div></div>
   <div class="hbtns">
-    <button class="hbtn" id="exp" title="Išsaugoti kopiją"><span>⬇</span><span class="lbl">Išsaugoti kopiją</span></button>
+    <button class="hbtn eo" id="exp" title="Išsaugoti kopiją"><span>⬇</span><span class="lbl">Išsaugoti kopiją</span></button>
     <button class="hbtn eo" id="imp" title="Įkelti kopiją"><span>⬆</span><span class="lbl">Įkelti kopiją</span></button>
     <button class="hbtn amber eo" id="add"><span>＋</span><span class="lbl">Pridėti dalį</span></button>
     <button class="hbtn" id="syncBtn" style="font-size:13px">☁︎</button>
@@ -146,7 +148,7 @@ ol.steps{padding-left:20px;margin:8px 0;font-size:14px}ol.steps li{margin-bottom
   <section class="stats3">
     <div class="tile"><span class="ic">🗂️</span><div><small>Skirtingų pozicijų</small><b id="stA">0</b></div></div>
     <div class="tile"><span class="ic">📦</span><div><small>Viso detalių sandėlyje</small><b id="stB">0</b></div></div>
-    <div class="tile"><span class="ic">💶</span><div><small>Bendra sandėlio vertė</small><b id="stC">0 €</b></div></div>
+    <div class="tile valtile"><span class="ic">💶</span><div><small>Bendra sandėlio vertė</small><b id="stC">0 €</b></div></div>
   </section>
   <section class="panel">
     <div class="srow">
@@ -287,7 +289,7 @@ function renderChips(){
 function render(){
   const list=filtered();const grid=$("#grid");grid.replaceChildren();
   const pcs=ITEMS.reduce((s,i)=>s+qtyOf(i),0),val=ITEMS.reduce((s,i)=>s+(+i.sell||0)*qtyOf(i),0);
-  $("#stA").textContent=ITEMS.length;$("#stB").textContent=pcs+" vnt.";$("#stC").textContent=val.toFixed(2)+" €";
+  $("#stA").textContent=ITEMS.length;$("#stB").textContent=pcs+" vnt.";$("#stC").textContent=isRO()?"":val.toFixed(2)+" €";
   const sh=$("#shown");if(sh)sh.replaceChildren("Rodoma: ",h("b",{},String(list.length))," detalių");
   $("#note").replaceChildren();
   if(!ITEMS.length)$("#note").append(h("div",{class:"empty"},loadCloudCfg()?"Kol kas tuščia.":"Kol kas tuščia. Turi bendrą sandėlį? Spausk ☁︎ ir prisijunk su Google."));
