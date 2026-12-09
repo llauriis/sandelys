@@ -1139,6 +1139,7 @@ window.__app={reload,get items(){return ITEMS}};
 (function(){
   // Vienas papildomas istorijos įrašas, kol sąrašas nuslinktas žemyn ARBA atidarytas langas.
   // „Atgal“: atidarytą langą uždaro, kitaip numeta sąrašą į viršų (iš programos neišmeta).
+  try{history.scrollRestoration="manual";}catch(e){}  // kitaip naršyklė „Atgal“ atstato seną slinkties vietą
   const TH=()=>innerHeight*1.2;let armed=false,skip=0;
   const btn=h("button",{class:"totop",title:"Į viršų",onclick:()=>scrollTo({top:0,behavior:"smooth"})},"↑");
   document.body.append(btn);
