@@ -408,7 +408,7 @@ async function bgStudio(src,onProg,kind,meters){const r=await bgCut(src,onProg);
 function bgDialog(src,onUse,title){const meters=objMeters(title);
   const bar=h("i"),st=h("div",{style:"font-size:14px;color:#475569"},"Ruošiamas fono šalinimo modelis… (pirmą kartą atsisiunčiama apie 40–80 MB, vėliau – greitai)");
   const res=h("img",{alt:""}),cmp=h("div",{class:"bgcmp",style:"display:none"},h("figure",{},h("img",{src}),h("figcaption",{},"Originalas")),h("figure",{},res,h("figcaption",{},"Su pasirinktu fonu")));
-  const use=h("button",{class:"btn",style:"background:#f59e0b;color:#1b1200",disabled:true},"✓ Naudoti (pridėti kaip pirmą)"),cancel=h("button",{class:"btn line"},"Atšaukti");
+  const use=h("button",{class:"btn",style:"background:#f59e0b;color:#1b1200",disabled:true},"✓ Naudoti (originalas bus išsaugotas)"),cancel=h("button",{class:"btn line"},"Atšaukti");
   const fixB=h("button",{class:"btn line",disabled:true},"✏️ Taisyti kraštus");
   const ed=h("div",{style:"display:none"});
   const kinds=h("div",{class:"bgbtns",style:"margin:0 0 8px;align-items:center"},h("span",{style:"font-size:13px;color:#475569"},"Fonas:"),
@@ -572,6 +572,15 @@ async function patchItem(i,ch,photosChanged){if(isRO()){toast("Tik peržiūra �
 function modal(content){
   const ov=h("div",{class:"overlay",onclick:e=>{if(e.target===ov)ov.remove();}},h("div",{class:"sheet"},content));
   document.body.append(ov);return ov;}
+// ---- Originalai (nuotrauka prieš fono pakeitimą): debesyje w/{code}/orig/{raktas}, raktas – nuotraukos su fonu santrauka ----
+const ORIG=new Map();
+function phKey(d){d=String(d||"");let a=2166136261>>>0,b=5381;const L=d.length,st=Math.max(1,Math.floor(L/60000));
+  for(let i=0;i<L;i+=st){const c=d.charCodeAt(i);a=Math.imul(a^c,16777619)>>>0;b=(Math.imul(b,33)+c)>>>0;}return L.toString(36)+"_"+a.toString(36)+b.toString(36);}
+async function saveOrig(bg,orig){const k=phKey(bg);ORIG.set(k,orig);if(!Cloud.db||!Cloud.code||isRO())return false;
+  try{const {fs,db,code}=Cloud;let d=orig;if(d.length>900000)d=await shrink(d,1280,.7);await fs.setDoc(fs.doc(db,"w",code,"orig",k),{data:d,t:Date.now()});return true;}
+  catch(e){console.error("orig",e);toast("Originalo išsaugoti debesyje nepavyko",3500);return false;}}
+async function getOrig(bg){const k=phKey(bg);if(ORIG.has(k))return ORIG.get(k);if(!Cloud.db||!Cloud.code||isRO())return null;
+  try{const {fs,db,code}=Cloud;const sn=await fs.getDoc(fs.doc(db,"w",code,"orig",k));const v=sn.exists()?sn.data().data:null;ORIG.set(k,v);return v;}catch(e){return null;}}
 async function loadPhotos(i){
   const p=(await getPhotos(i.id)).sort((x,y)=>x.order-y.order).map(x=>x.data);
   if(p.length>=(i.photoCount||0)||!Cloud.db)return p;
@@ -594,7 +603,12 @@ async function openDetail(id){
   const i=ITEMS.find(x=>x.id===id);if(!i)return;
   let photos=[];
   const main=h("div",{class:"main",style:i.thumb?`background-image:url(${i.thumb})`:""});const thumbs=h("div",{class:"thumbs",style:"display:none"});
-  const show=k=>{if(photos[k])main.style.backgroundImage=`url(${photos[k]})`;};
+  let cur=0,origOn=false;
+  const ob=h("button",{class:"btn line",style:"display:none;position:absolute;right:10px;bottom:10px;z-index:2;padding:6px 10px;font-size:13px;background:rgba(255,255,255,.92)"},"👁 Rodyti originalą");
+  const show=k=>{cur=k;origOn=false;ob.textContent="👁 Rodyti originalą";ob.style.display="none";if(!photos[k])return;main.style.backgroundImage=`url(${photos[k]})`;
+    if(!isRO())getOrig(photos[k]).then(o=>{if(cur===k&&o)ob.style.display="";});};
+  ob.onclick=async e=>{e.stopPropagation();const o=await getOrig(photos[cur]);if(!o)return;origOn=!origOn;main.style.backgroundImage=`url(${origOn?o:photos[cur]})`;ob.textContent=origOn?"✨ Rodyti su fonu":"👁 Rodyti originalą";};
+  main.style.position="relative";main.append(ob);
   const profit=i.buy!==""&&i.sell!==""&&i.buy!=null&&i.sell!=null?eur(i.sell-i.buy):"";
   const kv=[["Lipduko Nr.",i.nr],["Automobilis",i.car],["OEM kodas",i.oem],["Būklė",i.condition],["Kiekis",qtyOf(i)+" vnt."],["Vieta",isRO()?"":i.location],
     ["Pirkimo kaina",!isRO()&&i.buy!==""&&i.buy!=null?eur(i.buy):""],["Pelnas",isRO()?"":profit],["Aprašymas",isRO()?"":i.notes],["Pakeista",new Date(i.updated).toLocaleString("lt-LT")]].filter(r=>r[1]!==""&&r[1]!=null);
@@ -752,7 +766,7 @@ function openForm(item,existingPhotos){if(isRO()){toast("Tik peržiūra – reda
   const drawPh=()=>{phBox.replaceChildren(...photos.map((d,k)=>h("div",{class:"ph"+(k===0?" cover":""),style:`background-image:url(${d})`,title:"Bakstelk – nustatyti viršeliu",onclick:()=>{photos.unshift(photos.splice(k,1)[0]);drawPh();}},
       h("button",{class:"x",type:"button",onclick:e=>{e.stopPropagation();photos.splice(k,1);drawPh();}},"×"),
       h("button",{class:"bgx",type:"button",title:"Pašalinti foną ir padėti ant studijos fono",onclick:e=>{e.stopPropagation();
-        bgDialog(d,res=>{photos.unshift(res);drawPh();toast("Nauja nuotrauka pridėta kaip pirma, originalas paliktas",3500);},(inp.title&&inp.title.value)||it.title);}},"✨ Fonas"))),
+        bgDialog(d,res=>{const at=photos.indexOf(d);if(at>=0)photos[at]=res;else photos.unshift(res);drawPh();saveOrig(res,d).then(ok=>toast(ok?"Fonas pakeistas, originalas išsaugotas (👁 Rodyti originalą)":"Fonas pakeistas",3500));},(inp.title&&inp.title.value)||it.title);}},"✨ Fonas"))),
     h("div",{class:"addph",onclick:()=>file.click()},"+"));};
   file.addEventListener("change",async()=>{
     for(const f of file.files){try{photos.push(await fileToPhoto(f));drawPh();}catch(e){toast("Nepavyko nuskaityti nuotraukos");}}file.value="";});
