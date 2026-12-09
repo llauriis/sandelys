@@ -65,7 +65,7 @@ async function main(){
   catch(e){return fail("Nepavyko įkelti – patikrinkite interneto ryšį.");}
   if(it.deleted)return fail("Ši prekė jau parduota arba pašalinta.");
   document.title=it.title||"Auto dalis";
-  const qty=it.qty==null?1:+it.qty, notes=publicNotes(it.notes);
+  const qty=it.qty==null?1:+it.qty, notes=""; // aprašymas – tik administratoriams, viešai nerodomas
   const rows=[["Automobilis",it.car],["OEM kodas",it.oem],["Būklė",it.condition],["Turime",qty>0?qty+" vnt.":""],["Prekės Nr.",it.nr]].filter(r=>r[1]);
   $m.innerHTML=`<div class="card"><div class="gal" id="g">${it.thumb?`<img src="${esc(it.thumb)}" alt="">`:'<div class="msg" style="color:#94a3b8">Kraunamos nuotraukos…</div>'}</div><div class="thumbs" id="th" hidden></div>
    <div class="bd">${it.car?`<span class="car">🚘 ${esc(it.car)}</span>`:""}

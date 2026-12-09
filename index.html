@@ -206,6 +206,10 @@ function writeItem(t,o,dropPhotos){const items=t.objectStore("items");
   if(!dropPhotos){items.put(o);return;}
   const ps=t.objectStore("photos");const c=ps.index("itemId").openKeyCursor(IDBKeyRange.only(o.id));
   c.onsuccess=()=>{const k=c.result;if(k){ps.delete(k.primaryKey);k.continue();}else items.put(o);};}
+// Privatūs laukai: debesyje laikomi atskirai (w/{code}/priv/{id}), juos skaito tik savininkas ir redaguotojai
+const PRIV=["notes","buy","location"];
+const pubOf=o=>{const n={};for(const k of Object.keys(o))if(!PRIV.includes(k))n[k]=o[k];return n;};
+const privOf=o=>{const n={id:o.id,updated:o.updated||0};for(const k of PRIV)n[k]=o[k]==null?"":o[k];return n;};
 const clean=o=>{const n={};for(const k of Object.keys(o))if(k[0]!=="_"&&k!=="photos")n[k]=o[k];return n;};
 // ---------- helpers ----------
 const $=s=>document.querySelector(s);
@@ -303,7 +307,7 @@ function card(i){
   return h("div",{class:"card"+(q===0?" sold":"")},im,
     h("div",{class:"bd"},i.car?h("div",{class:"car",title:i.car},"🚘 "+i.car):null,
       h("div",{class:"tt",onclick:()=>openDetail(i.id)},i.title||"(be pavadinimo)"),oem,
-      i.notes?h("div",{class:"desc"},i.notes):null,
+      i.notes&&!isRO()?h("div",{class:"desc"},i.notes):null,
       h("div",{class:"pfoot"},h("div",{},h("small",{},"Kaina"),h("div",{class:"price"},eur(i.sell))),qtyBox),
       h("div",{class:"cacts"},h("button",{class:"btn share",onclick:()=>shareItem(i)},"📤 Dalintis preke"),h("button",{class:"btn dark",onclick:()=>openSticker(i)},"▦ Lipdukas"),
         h("button",{class:"btn line eo",onclick:async()=>openForm(i,await loadPhotos(i))},"✎ Redaguoti"),
@@ -340,8 +344,8 @@ async function openDetail(id){
   const main=h("div",{class:"main",style:i.thumb?`background-image:url(${i.thumb})`:""});const thumbs=h("div",{class:"thumbs",style:"display:none"});
   const show=k=>{if(photos[k])main.style.backgroundImage=`url(${photos[k]})`;};
   const profit=i.buy!==""&&i.sell!==""&&i.buy!=null&&i.sell!=null?eur(i.sell-i.buy):"";
-  const kv=[["Lipduko Nr.",i.nr],["Automobilis",i.car],["OEM kodas",i.oem],["Būklė",i.condition],["Kiekis",qtyOf(i)+" vnt."],["Vieta",i.location],
-    ["Pirkimo kaina",i.buy!==""&&i.buy!=null?eur(i.buy):""],["Pelnas",profit],["Aprašymas",i.notes],["Pakeista",new Date(i.updated).toLocaleString("lt-LT")]].filter(r=>r[1]!==""&&r[1]!=null);
+  const kv=[["Lipduko Nr.",i.nr],["Automobilis",i.car],["OEM kodas",i.oem],["Būklė",i.condition],["Kiekis",qtyOf(i)+" vnt."],["Vieta",isRO()?"":i.location],
+    ["Pirkimo kaina",!isRO()&&i.buy!==""&&i.buy!=null?eur(i.buy):""],["Pelnas",isRO()?"":profit],["Aprašymas",isRO()?"":i.notes],["Pakeista",new Date(i.updated).toLocaleString("lt-LT")]].filter(r=>r[1]!==""&&r[1]!=null);
   let ov;
   const sheet=h("div",{},h("div",{class:"gal"},main,thumbs),
     h("div",{class:"big"},eur(i.sell)),h("h2",{},i.title),
@@ -592,7 +596,7 @@ function exportCSV(){
   const rows=[heads.join(";"),...ITEMS.map(i=>cols.map(c=>esc(c==="qty"?qtyOf(i):i[c])).join(";"))];
   download(new Blob(["﻿"+rows.join("\r\n")],{type:"text/csv;charset=utf-8"}),"sandelys-"+stamp()+".csv");}
 // ---------- Cloud sync (Firebase Firestore) ----------
-const Cloud={cfg:null,code:null,db:null,fs:null,unsub:null,state:"off",pending:{},busy:false,timer:null,saveT:null,lastSrv:0,au:null,auth:null,user:null,role:"viewer",acl:null};
+const Cloud={cfg:null,code:null,db:null,fs:null,unsub:null,state:"off",pending:{},busy:false,timer:null,saveT:null,lastSrv:0,au:null,auth:null,user:null,role:"viewer",acl:null,priv:new Map(),unsubP:null};
 const isRO=()=>!!(Cloud.cfg&&Cloud.role==="viewer");
 const lc=e=>String(e||"").trim().toLowerCase();
 const FB="https://www.gstatic.com/firebasejs/10.14.1/";
@@ -632,7 +636,30 @@ async function cloudStart(){
     }catch(e){console.error(e);}}
   if(!Cloud.code){setState("off");return;}
   await resolveRole();
-  await listen();if(!isRO())flush();}
+  await listen();if(!isRO()){listenPriv();flush();}}
+// Privačių laukų sekimas (tik savininkui / redaguotojams)
+function listenPriv(){
+  const {fs,db,code}=Cloud;let first=true;
+  Cloud.unsubP=fs.onSnapshot(fs.collection(db,"w",code,"priv"),async snap=>{
+    let changed=false;
+    for(const ch of snap.docChanges()){
+      if(ch.doc.metadata.hasPendingWrites||ch.type==="removed")continue;
+      const pv=ch.doc.data();Cloud.priv.set(ch.doc.id,pv);
+      const cur=LM.get(ch.doc.id);if(!cur||cur.deleted)continue;
+      if(Cloud.pending[cur.id])continue;            // vietinis pakeitimas dar neišsiųstas – jis naujesnis
+      if(PRIV.every(k=>(cur[k]==null?"":cur[k])===(pv[k]==null?"":pv[k])))continue;
+      const o={...cur};for(const k of PRIV)if(pv[k]!==undefined)o[k]=pv[k];
+      await tx(["items"],"readwrite",t=>{t.objectStore("items").put(clean(o));});LM.set(o.id,o);changed=true;}
+    if(first){first=false;await migratePriv();}
+    if(changed)await reload();
+  },err=>console.error("priv",err));}
+// Vienkartinis perkėlimas: perrašo debesies prekes be privačių laukų ir sukuria priv įrašus
+async function migratePriv(){
+  if(await getMeta("privMig1"))return;
+  let n=0;for(const it of ALL){if(it.deleted)continue;if(!Cloud.priv.has(it.id)){queuePush(it.id,false,0);n++;}}
+  if(!n){await setMeta("privMig1",1);return;}
+  toast(`Privati informacija perkeliama į apsaugotą vietą: ${n} prekių`,4000);
+  const wait=async()=>{if(Object.keys(Cloud.pending).length){setTimeout(wait,3000);return;}await setMeta("privMig1",1);toast("Privati informacija apsaugota ✓",3000);};setTimeout(wait,3000);}
 async function resolveRole(){
   const {fs,db,code}=Cloud;Cloud.role="viewer";Cloud.acl=null;
   if(Cloud.user){
@@ -690,6 +717,8 @@ async function applyRemote(o){
   if(!o||!o.id)return false;
   const cur=LM.get(o.id);
   if(cur&&cur.updated>=o.updated)return false;
+  if(!o.deleted&&!isRO()){const pv=Cloud.priv.get(o.id);
+    for(const k of PRIV)if(!(k in o)){if(pv&&pv[k]!==undefined)o[k]=pv[k];else if(cur&&cur[k]!==undefined)o[k]=cur[k];}}
   const keep=!o.deleted&&cur&&!cur.deleted&&cur.pv===o.pv;
   await tx(["items","photos"],"readwrite",t=>writeItem(t,o,!keep));
   LM.set(o.id,o);return true;}
@@ -704,8 +733,10 @@ function queuePush(id,photos,prev){
 async function pushOne(id,p){
   const {fs,db,code}=Cloud;
   const it=LM.get(id);if(!it)return;
-  const o=clean(it);o.srv=fs.serverTimestamp();
+  const o=pubOf(clean(it));o.srv=fs.serverTimestamp();
   const batch=fs.writeBatch(db);
+  const prv=fs.doc(db,"w",code,"priv",id);
+  if(it.deleted)batch.delete(prv);else batch.set(prv,privOf(it));
   const pd=k=>fs.doc(db,"w",code,"photos",id+"_"+k);
   if(it.deleted){for(let k=0;k<(p.prev||0);k++)batch.delete(pd(k));}
   else if(p.photos){
