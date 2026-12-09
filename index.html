@@ -141,6 +141,8 @@ ol.steps{padding-left:20px;margin:8px 0;font-size:14px}ol.steps li{margin-bottom
 .scantxt{width:100%;font:13px ui-monospace,Menlo,Consolas,monospace;border:1px solid var(--line);border-radius:8px;padding:8px}
 #printarea{display:none}
 @media print{body>*:not(#printarea){display:none!important}#printarea{display:block!important}.sticker{max-width:none;width:90mm;margin:0;page-break-inside:avoid}@page{margin:8mm}}
+.totop{position:fixed;right:16px;bottom:calc(18px + env(safe-area-inset-bottom));z-index:40;width:48px;height:48px;border-radius:50%;border:0;background:#0f172a;color:#fff;font-size:22px;box-shadow:0 4px 14px rgba(0,0,0,.3);cursor:pointer;opacity:0;pointer-events:none;transition:opacity .2s}
+.totop.on{opacity:.88;pointer-events:auto}
 </style>
 </head>
 <body>
@@ -1132,6 +1134,29 @@ $("#importFile").onchange=async e=>{const f=e.target.files[0];e.target.value="";
   cloudStart();
 })();
 window.__app={reload,get items(){return ITEMS}};
+
+/* ===== Grįžimas į viršų: ↑ mygtukas + naršyklės/telefono „Atgal“ ===== */
+(function(){
+  // Vienas papildomas istorijos įrašas, kol sąrašas nuslinktas žemyn ARBA atidarytas langas.
+  // „Atgal“: atidarytą langą uždaro, kitaip numeta sąrašą į viršų (iš programos neišmeta).
+  const TH=()=>innerHeight*1.2;let armed=false,skip=0;
+  const btn=h("button",{class:"totop",title:"Į viršų",onclick:()=>scrollTo({top:0,behavior:"smooth"})},"↑");
+  document.body.append(btn);
+  const topOverlay=()=>{const o=[...document.querySelectorAll(".overlay,.bgov")];return o[o.length-1]||null;};
+  const need=()=>scrollY>TH()||!!topOverlay();
+  const sync=()=>{btn.classList.toggle("on",scrollY>TH()&&!topOverlay());
+    if(need()&&!armed){armed=true;history.pushState({sdTop:1},"");}
+    else if(!need()&&armed&&scrollY<60){armed=false;skip++;history.back();}};
+  addEventListener("scroll",sync,{passive:true});
+  new MutationObserver(sync).observe(document.body,{childList:true});
+  addEventListener("popstate",()=>{
+    if(skip){skip--;return;}
+    armed=false;const o=topOverlay();
+    if(o){const form=o.querySelector("input:not([type=checkbox]),textarea,canvas");
+      if(!form||confirm("Uždaryti šį langą? Neišsaugoti pakeitimai dings."))o.remove();}
+    else scrollTo(0,0);
+    setTimeout(sync,300);});
+})();
 </script>
 </body>
 </html>
