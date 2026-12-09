@@ -394,7 +394,9 @@ function bgCompose(orig,A,w,h,kind,meters){
   x.save();x.shadowColor="rgba(50,32,18,.6)";x.shadowBlur=Math.max(14,dh*.04);x.shadowOffsetX=W*3;x.fillStyle="#000";
   const ry=Math.max(8,dh*.035);x.beginPath();x.ellipse(W/2-W*3,yb-ry*.8,dw*.44,ry,0,0,Math.PI*2);x.fill();x.restore();
   x.save();x.shadowColor="rgba(55,35,20,.28)";x.shadowBlur=22;x.shadowOffsetY=8;x.drawImage(cc,px,py,dw,dh);x.restore();
-  return c.toDataURL("image/jpeg",.85);}
+  // <900k simbolių, kad debesyje nuotrauka nebūtų perspausta (tada originalo raktas sutampa visuose įrenginiuose)
+  let out=c.toDataURL("image/jpeg",.85);for(const q of[.78,.7,.6])if(out.length>880000)out=c.toDataURL("image/jpeg",q);
+  return out;}
 async function bgCut(src,onProg){
   const lib=await bgLib();
   const blob=await lib.removeBackground(src,{model:"isnet_fp16",output:{format:"image/png"},progress:(key,cur,tot)=>onProg&&onProg(key,cur,tot)});
