@@ -140,6 +140,7 @@ ol.steps{padding-left:20px;margin:8px 0;font-size:14px}ol.steps li{margin-bottom
     <button class="hbtn eo" id="exp" title="Išsaugoti kopiją"><span>⬇</span><span class="lbl">Išsaugoti kopiją</span></button>
     <button class="hbtn eo" id="imp" title="Įkelti kopiją"><span>⬆</span><span class="lbl">Įkelti kopiją</span></button>
     <button class="hbtn amber eo" id="add"><span>＋</span><span class="lbl">Pridėti dalį</span></button>
+    <button class="hbtn" id="shareWh" title="Dalintis visu sandėliu"><span>📤</span><span class="lbl">Dalintis sandėliu</span></button>
     <button class="hbtn" id="syncBtn" style="font-size:13px">☁︎</button>
     <button class="hbtn" id="menuBtn" aria-label="Meniu">⋮</button>
   </div>
@@ -772,7 +773,7 @@ function parseCfg(text){
   return o.apiKey&&o.projectId?o:null;}
 const b64u=s=>btoa(s).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
 const unb64u=s=>atob(s.replace(/-/g,"+").replace(/_/g,"/"));
-function joinLink(){const s=loadCloudCfg();return location.href.split("#")[0]+"#join="+b64u(JSON.stringify({c:s.cfg,w:s.code}));}
+function joinLink(){const s=loadCloudCfg();return location.origin+location.pathname+"#join="+b64u(JSON.stringify({c:s.cfg,w:s.code}));}
 function openCloud(){
   let ov;const close=()=>ov&&ov.remove();
   const gBtn=h("button",{class:"btn pri",onclick:signIn},"🔐 Prisijungti su Google");
@@ -845,6 +846,11 @@ $("#menuBtn").onclick=openMenu;
 $("#syncBtn").onclick=openCloud;
 $("#add").onclick=()=>openForm();
 $("#exp").onclick=()=>exportData(0);
+$("#shareWh").onclick=async()=>{
+  const s=loadCloudCfg();if(!s||!s.code){toast("Dalintis galima tik prijungus bendrą sandėlį");return;}
+  const url=joinLink(),d={title:"Auto dalių sandėlis",text:"Auto dalių sandėlis – visos prekės:",url};
+  if(navigator.share){try{await navigator.share(d);}catch(e){}return;}
+  try{await navigator.clipboard.writeText(url);toast("Sandėlio nuoroda nukopijuota – įklijuok į Messenger ar kitur",4000);}catch(e){prompt("Nukopijuok nuorodą:",url);}};
 $("#imp").onclick=()=>$("#importFile").click();
 $("#more").onclick=()=>{F.limit+=PAGE;render();};
 $("#scanBtn").addEventListener("click",()=>$("#scanFile").click());
