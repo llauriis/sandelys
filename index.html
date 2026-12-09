@@ -101,6 +101,16 @@ body.ro .stats3{grid-template-columns:1fr 1fr!important}
 .ph{width:80px;height:80px;border-radius:10px;background:#e5e7eb center/cover;position:relative;border:2px solid transparent}
 .ph.cover{border-color:var(--amber)}
 .ph .x{position:absolute;right:-6px;top:-6px;width:22px;height:22px;border-radius:50%;background:#111;color:#fff;border:0;font-size:13px;line-height:22px;padding:0;cursor:pointer}
+.ph .bgx{position:absolute;left:-6px;bottom:-6px;height:24px;border-radius:12px;background:#fff;color:#0f172a;border:1px solid #cbd5e1;font-size:12px;line-height:22px;padding:0 6px;cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+.bgov{position:fixed;inset:0;z-index:9999;background:rgba(15,23,42,.88);display:flex;align-items:center;justify-content:center;padding:14px}
+.bgbox{background:#fff;border-radius:16px;max-width:980px;width:100%;max-height:96vh;overflow:auto;padding:16px}
+.bgbox h3{margin:0 0 10px;font-size:18px}
+.bgcmp{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.bgcmp figure{margin:0}.bgcmp img{width:100%;border-radius:10px;display:block;background:#e5e7eb}
+.bgcmp figcaption{font-size:13px;color:#64748b;margin-top:4px}
+.bgbar{height:8px;background:#e5e7eb;border-radius:4px;overflow:hidden;margin:10px 0}.bgbar i{display:block;height:100%;width:0;background:#f59e0b;transition:width .2s}
+.bgbtns{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+@media(max-width:600px){.bgcmp{grid-template-columns:1fr}}
 .addph{width:80px;height:80px;border-radius:10px;border:2px dashed #cbd5e1;display:flex;align-items:center;justify-content:center;color:var(--mut);font-size:28px;cursor:pointer}
 .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
 .actions .btn{flex:1}
@@ -236,6 +246,69 @@ async function shrink(src,max,q){
   const c=document.createElement("canvas");c.width=Math.round(img.naturalWidth*k);c.height=Math.round(img.naturalHeight*k);
   c.getContext("2d").drawImage(img,0,0,c.width,c.height);
   return c.toDataURL("image/jpeg",q);}
+// ---------- Fono pašalinimas (IMG.LY, ISNet modelis veikia naršyklėje) ----------
+let BGLIB=null;
+const bgLib=()=>BGLIB||(BGLIB=import("https://cdn.jsdelivr.net/npm/@imgly/background-removal@1.7.0/+esm").catch(e=>{BGLIB=null;throw e;}));
+function studioBg(ctx,W,H){   // smėlio spalvos studija: siena + grindys (spalvos pagal pasirinktą pavyzdį)
+  const hz=Math.round(H*.72);
+  let g=ctx.createLinearGradient(0,0,0,hz);
+  g.addColorStop(0,"rgb(204,182,164)");g.addColorStop(.45,"rgb(213,194,177)");g.addColorStop(.85,"rgb(195,173,151)");g.addColorStop(1,"rgb(178,155,133)");
+  ctx.fillStyle=g;ctx.fillRect(0,0,W,hz);
+  g=ctx.createLinearGradient(0,hz,0,H);
+  g.addColorStop(0,"rgb(186,162,140)");g.addColorStop(.25,"rgb(207,185,168)");g.addColorStop(.6,"rgb(221,202,185)");g.addColorStop(1,"rgb(211,191,174)");
+  ctx.fillStyle=g;ctx.fillRect(0,hz,W,H-hz);
+  let r=ctx.createRadialGradient(W*.55,H*.32,0,W*.55,H*.32,W*.6);r.addColorStop(0,"rgba(255,248,240,.22)");r.addColorStop(1,"rgba(255,248,240,0)");ctx.fillStyle=r;ctx.fillRect(0,0,W,H);
+  r=ctx.createRadialGradient(W/2,H*.5,W*.35,W/2,H*.5,W*.8);r.addColorStop(0,"rgba(80,55,35,0)");r.addColorStop(1,"rgba(80,55,35,.22)");ctx.fillStyle=r;ctx.fillRect(0,0,W,H);
+  const id=ctx.getImageData(0,0,W,H),d=id.data;for(let i=0;i<d.length;i+=4){const n=(Math.random()-.5)*7;d[i]+=n;d[i+1]+=n;d[i+2]+=n;}ctx.putImageData(id,0,0);}
+function cleanCutout(img){   // alfa kanalo išvalymas + smulkių atskirų likučių (pvz. sienos krašto juostelės) šalinimas
+  const w=img.naturalWidth,h=img.naturalHeight,c=document.createElement("canvas");c.width=w;c.height=h;
+  const x=c.getContext("2d");x.drawImage(img,0,0);const id=x.getImageData(0,0,w,h),d=id.data;
+  for(let i=3;i<d.length;i+=4){const a=d[i];d[i]=a<25?0:a>230?255:Math.round((a-25)*255/205);}
+  // mažas tinklelis: m – kaukė; „atidarymas“ (erozija+dilatacija) nukerta plonas juosteles, prisijungusias prie detalės
+  const k=Math.min(1,320/Math.max(w,h)),sw=Math.max(1,Math.round(w*k)),sh=Math.max(1,Math.round(h*k)),N=sw*sh;
+  const m=new Uint8Array(N);for(let y=0;y<sh;y++)for(let X=0;X<sw;X++)m[y*sw+X]=d[((Math.min(h-1,Math.floor(y/k))*w)+Math.min(w-1,Math.floor(X/k)))*4+3]>60?1:0;
+  const morph=(src,er)=>{const o=new Uint8Array(N);for(let y=0;y<sh;y++)for(let X=0;X<sw;X++){let v=er?1:0;
+    for(let dy=-1;dy<=1&&(er?v:!v);dy++)for(let dx=-1;dx<=1;dx++){const nx=X+dx,ny=y+dy;const q=(nx<0||ny<0||nx>=sw||ny>=sh)?0:src[ny*sw+nx];if(er&&!q){v=0;break;}if(!er&&q){v=1;break;}}o[y*sw+X]=v;}return o;};
+  const op=morph(morph(m,1),1);   // 2 px erozija – plonos juostelės nutrūksta
+  const lab=new Int32Array(N),area=[0];let n=0;
+  for(let p=0;p<N;p++){if(lab[p]||!op[p])continue;n++;area[n]=0;const st=[p];lab[p]=n;
+    while(st.length){const q=st.pop();area[n]++;const qx=q%sw,qy=(q/sw)|0;
+      for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const nx=qx+dx,ny=qy+dy;if(nx<0||ny<0||nx>=sw||ny>=sh)continue;const np=ny*sw+nx;if(!lab[np]&&op[np]){lab[np]=n;st.push(np);}}}}
+  const mx=Math.max(0,...area.slice(1));const keepL=area.map(a=>a>=mx*.04);
+  // leidžiama zona: išplėsti išlikę komponentai (plonos detalės dalys šalia kūno išlieka)
+  const ok=new Uint8Array(N);for(let p=0;p<N;p++)if(op[p]&&keepL[lab[p]])ok[p]=1;
+  let okG=morph(morph(morph(ok,0),0),0);
+  let x0=w,y0=h,x1=-1,y1=-1;
+  for(let y=0;y<h;y++)for(let X=0;X<w;X++){const i=(y*w+X)*4+3;if(!d[i])continue;
+    if(!okG[Math.min(sh-1,Math.floor(y*k))*sw+Math.min(sw-1,Math.floor(X*k))]){d[i]=0;continue;}
+    if(d[i]>60){if(X<x0)x0=X;if(X>x1)x1=X;if(y<y0)y0=y;if(y>y1)y1=y;}}
+  x.putImageData(id,0,0);if(x1<0)throw new Error("Detalė neatpažinta");
+  const o=document.createElement("canvas");o.width=x1-x0+1;o.height=y1-y0+1;o.getContext("2d").drawImage(c,x0,y0,o.width,o.height,0,0,o.width,o.height);return o;}
+async function bgStudio(src,onProg){
+  const lib=await bgLib();
+  const blob=await lib.removeBackground(src,{model:"isnet_fp16",output:{format:"image/png"},progress:(key,cur,tot)=>onProg&&onProg(key,cur,tot)});
+  const u=URL.createObjectURL(blob);let cut;try{cut=cleanCutout(await loadImg(u));}finally{URL.revokeObjectURL(u);}
+  const W=1280,H=960,c=document.createElement("canvas");c.width=W;c.height=H;const x=c.getContext("2d");studioBg(x,W,H);
+  const r=Math.min(W*.8/cut.width,H*.62/cut.height),dw=cut.width*r,dh=cut.height*r,px=(W-dw)/2,py=H*.86-dh;
+  // kontaktinis šešėlis po detale (piešiamas už ekrano, šešėlis perkeliamas į vietą – veikia ir Safari)
+  x.save();x.shadowColor="rgba(60,38,22,.55)";x.shadowBlur=Math.max(18,dh*.06);x.shadowOffsetX=W*3;x.fillStyle="#000";
+  const ry=Math.max(10,dh*.05);x.beginPath();x.ellipse(W/2-W*3,py+dh-ry*.9,dw*.46,ry,0,0,Math.PI*2);x.fill();x.restore();
+  x.save();x.shadowColor="rgba(55,35,20,.32)";x.shadowBlur=28;x.shadowOffsetY=10;x.drawImage(cut,px,py,dw,dh);x.restore();
+  return c.toDataURL("image/jpeg",.85);}
+function bgDialog(src,onUse){
+  const bar=h("i"),st=h("div",{style:"font-size:14px;color:#475569"},"Ruošiamas fono šalinimo modelis… (pirmą kartą atsisiunčiama apie 40–80 MB, vėliau – akimirksniu)");
+  const res=h("img",{alt:""}),cmp=h("div",{class:"bgcmp",style:"display:none"},h("figure",{},h("img",{src}),h("figcaption",{},"Originalas")),h("figure",{},res,h("figcaption",{},"Su studijos fonu")));
+  const use=h("button",{class:"btn",style:"background:#f59e0b;color:#1b1200",disabled:true},"✓ Naudoti (pridėti kaip pirmą)"),cancel=h("button",{class:"btn line"},"Atšaukti");
+  const ov=h("div",{class:"bgov"},h("div",{class:"bgbox"},h("h3",{},"✨ Fono pašalinimas"),st,h("div",{class:"bgbar"},bar),cmp,
+    h("div",{style:"font-size:13px;color:#64748b;margin-top:8px"},"Patikrinkite kraštus: ar nenupjauta detalės dalis ir neliko fono likučių. Stambiems planams (lipdukai iš arti) fono šalinti nereikia."),
+    h("div",{class:"bgbtns"},use,cancel)));
+  let out=null,dead=false;cancel.onclick=()=>{dead=true;ov.remove();};
+  use.onclick=()=>{if(out){onUse(out);ov.remove();}};
+  document.body.append(ov);
+  bgStudio(src,(key,cur,tot)=>{if(dead)return;const p=tot?Math.round(cur/tot*100):0;bar.style.width=p+"%";
+      st.textContent=/fetch|download|model/i.test(key)?`Atsisiunčiamas modelis… ${p}%`:`Apdorojama… ${p}%`;})
+    .then(r=>{if(dead)return;out=r;res.src=r;bar.style.width="100%";st.textContent="Paruošta. Palyginkite ir pasirinkite.";cmp.style.display="";use.disabled=false;})
+    .catch(e=>{if(dead)return;console.error(e);st.textContent="Nepavyko pašalinti fono: "+(e&&e.message||e);bar.style.background="#ef4444";bar.style.width="100%";});}
 async function fileToPhoto(file){
   const url=URL.createObjectURL(file);
   try{return await shrink(url,1280,0.75);}finally{URL.revokeObjectURL(url);}}
@@ -502,7 +575,9 @@ function openForm(item,existingPhotos){if(isRO()){toast("Tik peržiūra – reda
   const phBox=h("div",{class:"photos"});
   const file=h("input",{type:"file",accept:"image/*",multiple:true,hidden:true});
   const drawPh=()=>{phBox.replaceChildren(...photos.map((d,k)=>h("div",{class:"ph"+(k===0?" cover":""),style:`background-image:url(${d})`,title:"Bakstelk – nustatyti viršeliu",onclick:()=>{photos.unshift(photos.splice(k,1)[0]);drawPh();}},
-      h("button",{class:"x",type:"button",onclick:e=>{e.stopPropagation();photos.splice(k,1);drawPh();}},"×"))),
+      h("button",{class:"x",type:"button",onclick:e=>{e.stopPropagation();photos.splice(k,1);drawPh();}},"×"),
+      h("button",{class:"bgx",type:"button",title:"Pašalinti foną ir padėti ant studijos fono",onclick:e=>{e.stopPropagation();
+        bgDialog(d,res=>{photos.unshift(res);drawPh();toast("Nauja nuotrauka pridėta kaip pirma, originalas paliktas",3500);});}},"✨ Fonas"))),
     h("div",{class:"addph",onclick:()=>file.click()},"+"));};
   file.addEventListener("change",async()=>{
     for(const f of file.files){try{photos.push(await fileToPhoto(f));drawPh();}catch(e){toast("Nepavyko nuskaityti nuotraukos");}}file.value="";});
