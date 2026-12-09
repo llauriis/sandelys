@@ -346,20 +346,20 @@ async function bgStudio(src,onProg,kind){const r=await bgCut(src,onProg);return 
 // Peržiūros langas su rankiniu taisymu (teptukas „Atkurti“ / „Trinti“)
 function bgDialog(src,onUse){
   const bar=h("i"),st=h("div",{style:"font-size:14px;color:#475569"},"Ruošiamas fono šalinimo modelis… (pirmą kartą atsisiunčiama apie 40–80 MB, vėliau – greitai)");
-  const res=h("img",{alt:""}),cmp=h("div",{class:"bgcmp",style:"display:none"},h("figure",{},h("img",{src}),h("figcaption",{},"Originalas")),h("figure",{},res,h("figcaption",{},"Su studijos fonu")));
+  const res=h("img",{alt:""}),cmp=h("div",{class:"bgcmp",style:"display:none"},h("figure",{},h("img",{src}),h("figcaption",{},"Originalas")),h("figure",{},res,h("figcaption",{},"Su pasirinktu fonu")));
   const use=h("button",{class:"btn",style:"background:#f59e0b;color:#1b1200",disabled:true},"✓ Naudoti (pridėti kaip pirmą)"),cancel=h("button",{class:"btn line"},"Atšaukti");
   const fixB=h("button",{class:"btn line",disabled:true},"✏️ Taisyti kraštus");
   const ed=h("div",{style:"display:none"});
+  const kinds=h("div",{class:"bgbtns",style:"margin:0 0 8px;align-items:center"},h("span",{style:"font-size:13px;color:#475569"},"Fonas:"),
+    ...Object.entries(BGS).map(([k,l])=>{const b=h("button",{class:"btn line","data-k":k},l);b.onclick=()=>{BGKIND=k;try{localStorage.setItem("bgKind",k);}catch(e){}
+      kinds.querySelectorAll("button").forEach(x=>x.style.cssText=x.dataset.k===k?"background:#0f172a;color:#fff":"");if(R)refresh();};return b;}));
+  kinds.querySelectorAll("button").forEach(x=>x.style.cssText=x.dataset.k===BGKIND?"background:#0f172a;color:#fff":"");
   const ov=h("div",{class:"bgov"},h("div",{class:"bgbox"},h("h3",{},"✨ Fono pašalinimas"),st,h("div",{class:"bgbar"},bar),kinds,cmp,ed,
     h("div",{style:"font-size:13px;color:#64748b;margin-top:8px"},"Patikrinkite kraštus. Jei nukirpta detalės dalis ar liko fono – spauskite „Taisyti kraštus“. Stambiems planams (lipdukai iš arti) fono šalinti nereikia."),
     h("div",{class:"bgbtns"},use,fixB,cancel)));
   let out=null,dead=false,R=null;cancel.onclick=()=>{dead=true;ov.remove();};
   use.onclick=()=>{if(out){onUse(out);ov.remove();}};
   const refresh=()=>{try{out=bgCompose(R.orig,R.A,R.w,R.h,BGKIND);res.src=out;}catch(e){toast(e.message);}};
-  const kinds=h("div",{class:"bgbtns",style:"margin:0 0 8px;align-items:center"},h("span",{style:"font-size:13px;color:#475569"},"Fonas:"),
-    ...Object.entries(BGS).map(([k,l])=>{const b=h("button",{class:"btn line","data-k":k},l);b.onclick=()=>{BGKIND=k;try{localStorage.setItem("bgKind",k);}catch(e){}
-      kinds.querySelectorAll("button").forEach(x=>x.style.cssText=x.dataset.k===k?"background:#0f172a;color:#fff":"");if(R)refresh();};return b;}));
-  kinds.querySelectorAll("button").forEach(x=>x.style.cssText=x.dataset.k===BGKIND?"background:#0f172a;color:#fff":"");
   fixB.onclick=()=>{if(!R)return;cmp.style.display="none";ed.style.display="";fixB.disabled=true;openEditor();};
   function openEditor(){
     const {w,h:hh,orig,A}=R;const dw=Math.min(1400,w),dh=Math.round(hh*dw/w),sc=w/dw;
