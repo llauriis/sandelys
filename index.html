@@ -143,6 +143,18 @@ ol.steps{padding-left:20px;margin:8px 0;font-size:14px}ol.steps li{margin-bottom
 @media print{body>*:not(#printarea){display:none!important}#printarea{display:block!important}.sticker{max-width:none;width:90mm;margin:0;page-break-inside:avoid}@page{margin:8mm}}
 .totop{position:fixed;right:16px;bottom:calc(18px + env(safe-area-inset-bottom));z-index:40;width:48px;height:48px;border-radius:50%;border:0;background:#0f172a;color:#fff;font-size:22px;box-shadow:0 4px 14px rgba(0,0,0,.3);cursor:pointer;opacity:0;pointer-events:none;transition:opacity .2s}
 .totop.on{opacity:.88;pointer-events:auto}
+.muted{color:#64748b}
+.tagrow{display:flex;flex-wrap:wrap;gap:5px;margin:0 0 6px}
+.tag{border:1px solid #cbd5e1;background:#f8fafc;color:#0f172a;border-radius:999px;padding:3px 9px;font:600 12px system-ui,sans-serif;cursor:default;white-space:nowrap}
+button.tag{cursor:pointer;font-size:13px;padding:6px 11px}
+.tag.off{opacity:.45;background:#fff;border-style:dashed}
+.tag.t-aprasyti{background:#dbeafe;border-color:#60a5fa}.tag.t-kodas{background:#ede9fe;border-color:#a78bfa}
+.tag.t-kaina{background:#fef3c7;border-color:#f59e0b}.tag.t-fonas{background:#dcfce7;border-color:#4ade80}
+.qph{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;margin:10px 0}
+.qph .ph{position:relative;aspect-ratio:1;border-radius:10px;background:#e2e8f0 center/cover}
+.qph .ph .x{position:absolute;right:4px;top:4px;width:26px;height:26px;border-radius:50%;border:0;background:rgba(15,23,42,.75);color:#fff;font-size:16px;line-height:26px;padding:0;cursor:pointer}
+.qph .add{display:flex;align-items:center;justify-content:center;font-size:34px;color:#64748b;border:2px dashed #94a3b8;cursor:pointer;background:#f8fafc}
+.qnr{font:800 44px ui-monospace,Menlo,Consolas,monospace;color:#0f172a;background:#fbbf24;border-radius:14px;padding:6px 18px;display:inline-block}
 </style>
 </head>
 <body>
@@ -151,7 +163,8 @@ ol.steps{padding-left:20px;margin:8px 0;font-size:14px}ol.steps li{margin-bottom
   <div class="hbtns">
     <button class="hbtn eo" id="exp" title="Išsaugoti kopiją"><span>⬇</span><span class="lbl">Išsaugoti kopiją</span></button>
     <button class="hbtn eo" id="imp" title="Įkelti kopiją"><span>⬆</span><span class="lbl">Įkelti kopiją</span></button>
-    <button class="hbtn amber eo" id="add"><span>＋</span><span class="lbl">Pridėti dalį</span></button>
+    <button class="hbtn amber eo" id="quick" title="Nufotografuoti naują prekę – aprašymą užpildys Claude"><span>📷</span><span class="lbl">Nauja prekė</span></button>
+    <button class="hbtn eo" id="add"><span>＋</span><span class="lbl">Pridėti dalį</span></button>
     <button class="hbtn" id="shareWh" title="Dalintis visu sandėliu"><span>📤</span><span class="lbl">Dalintis sandėliu</span></button>
     <button class="hbtn" id="syncBtn" style="font-size:13px">☁︎</button>
     <button class="hbtn" id="menuBtn" aria-label="Meniu">⋮</button>
@@ -223,7 +236,7 @@ function writeItem(t,o,dropPhotos){const items=t.objectStore("items");
   const ps=t.objectStore("photos");const c=ps.index("itemId").openKeyCursor(IDBKeyRange.only(o.id));
   c.onsuccess=()=>{const k=c.result;if(k){ps.delete(k.primaryKey);k.continue();}else items.put(o);};}
 // Privatūs laukai: debesyje laikomi atskirai (w/{code}/priv/{id}), juos skaito tik savininkas ir redaguotojai
-const PRIV=["notes","buy","location"];
+const PRIV=["notes","buy","location","tags"];   // tags – vidinės žymos (📷 aprašyti, ❓ kodas, ⚠ kaina, 🖌 fonas)
 const pubOf=o=>{const n={};for(const k of Object.keys(o))if(!PRIV.includes(k))n[k]=o[k];return n;};
 const privOf=o=>{const n={id:o.id,updated:o.updated||0};for(const k of PRIV)n[k]=o[k]==null?"":o[k];return n;};
 const clean=o=>{const n={};for(const k of Object.keys(o))if(k[0]!=="_"&&k!=="photos")n[k]=o[k];return n;};
@@ -495,7 +508,7 @@ async function fileToPhoto(file){
 const LM=new Map();     // id -> item (incl. tombstones)
 let ITEMS=[];           // non-deleted
 let ALL=[];             // incl. tombstones
-const F={q:"",cond:"Visos",type:"Visos",nocode:false,lab:"Visos",sort:"new",limit:PAGE};
+const F={q:"",cond:"Visos",type:"Visos",nocode:false,lab:"Visos",tag:"",sort:"new",limit:PAGE};
 // norm() pašalina diakritikus, todėl šablonai be lietuviškų raidžių
 // tikrinimo eilė svarbi: „veidrodis su posūkio žibintu“ – veidrodis, ne žibintas
 const TYPES=[["Veidrodžiai",/veidrod/],["Ratlankiai",/ratlank|padang/],["Žibintai",/zibint|lempa|lempos|\bfara/],["Bamperiai",/bamper|buferi/],
@@ -503,8 +516,14 @@ const TYPES=[["Veidrodžiai",/veidrod/],["Ratlankiai",/ratlank|padang/],["Žibin
 const typeOf=i=>{if(i.category&&String(i.category).trim())return String(i.category).trim();const t=norm(i.title||"");for(const [n,re] of TYPES)if(re.test(t))return n;return "Kita";};
 // OEM kodas laikomas esančiu, jei lauke yra bent vienas ≥5 simbolių žodis su skaitmeniu ir nėra žodžio „nenustatyt“
 const hasCode=i=>{const o=String(i.oem||"");if(/nenustat/i.test(o))return false;return o.split(/[\s,;/()]+/).some(w=>w.replace(/[.\-]/g,"").length>=5&&/\d/.test(w));};
+// Vidinės žymos: saugomos kaip tarpais atskirtų raktų eilutė (lengva palyginti ir sinchronizuoti)
+const TAGS=[["aprasyti","📷 Aprašyti","Nauja prekė – laukia aprašymo"],["kodas","❓ Kodas","OEM kodas nustatytas tik pagal formą – tikslinti"],["kaina","⚠ Kaina","Kainą reikia patikrinti"],["fonas","🖌 Fonas","Reikia pakeisti foną"]];
+const TAGL=Object.fromEntries(TAGS.map(t=>[t[0],t[1]]));
+const tagSet=i=>new Set(String(i.tags||"").split(/[\s,]+/).filter(Boolean));
+const tagStr=set=>TAGS.map(t=>t[0]).filter(k=>set.has(k)).concat([...set].filter(k=>!TAGL[k])).join(" ");
+const firstCode=i=>{const o=String(i.oem||"");if(/nenustat/i.test(o))return "";const w=o.split(/[\s,;/()]+/).find(w=>w.replace(/[.\-]/g,"").length>=5&&/\d/.test(w));return w?w.replace(/[.\-\s]/g,""):"";};
 const qtyOf=i=>(i.qty==null||i.qty==="")?1:(+i.qty||0);
-const hayOf=i=>norm([i.nr,i.title,i.car,i.oem,i.condition,i.location,i.notes].join(" "));
+const hayOf=i=>norm([i.nr,i.title,i.car,i.oem,i.condition,i.location,i.notes,[...tagSet(i)].map(k=>TAGL[k]||k).join(" ")].join(" "));
 function indexItem(i){i._hay=hayOf(i);i._hayC=compact(i._hay);}
 async function reload(){ALL=await getAllItems();LM.clear();ALL.forEach(i=>LM.set(i.id,i));ITEMS=ALL.filter(i=>!i.deleted);
   ITEMS.forEach(indexItem);renderChips();render();}
@@ -516,6 +535,7 @@ function filtered(){
     if(F.nocode&&hasCode(i))return false;
     if(F.lab==="Nesunumeruotos"&&i.labeled)return false;
     if(F.lab==="Sunumeruotos"&&!i.labeled)return false;
+    if(F.tag&&!tagSet(i).has(F.tag))return false;
     return toks.every(t=>{const tc=compact(t);return i._hay.includes(t)||(tc&&i._hayC.includes(tc));});});
   const s=F.sort,cr=i=>i.created||i.updated||0;
   a.sort((x,y)=>s==="new"?cr(y)-cr(x):s==="old"?cr(x)-cr(y):s==="nr"?String(x.nr).localeCompare(String(y.nr),"lt",{numeric:true}):
@@ -537,6 +557,10 @@ function renderChips(){
     isRO()?null:h("div",{class:"crow",style:"margin:0"},h("span",{class:"chiplab"},"Lipdukas:"),...["Visos","Nesunumeruotos","Sunumeruotos"].map(c=>{
       const n=c==="Visos"?null:ITEMS.filter(i=>(c==="Sunumeruotos")===!!i.labeled).length;
       return h("button",{class:"chip"+(F.lab===c?" on":""),onclick:()=>{F.lab=c;go();}},n==null?c:`${c} (${n})`);})),
+    isRO()?null:h("div",{class:"crow",style:"margin:0"},h("span",{class:"chiplab"},"Žymos:"),
+      h("button",{class:"chip"+(!F.tag?" on":""),onclick:()=>{F.tag="";go();}},"Visos"),
+      ...TAGS.map(([k,l,t])=>{const n=ITEMS.filter(i=>tagSet(i).has(k)).length;
+        return h("button",{class:"chip"+(F.tag===k?" on":""),title:t,onclick:()=>{F.tag=F.tag===k?"":k;go();}},`${l} (${n})`);})),
     h("div",{class:"crow",style:"margin:0"},h("span",{class:"chiplab"},"Būklė:"),...["Visos",...CONDS].map(c=>
       h("button",{class:"chip"+(F.cond===c?" on":""),onclick:()=>{F.cond=c;go();}},c)),h("span",{class:"shown",id:"shown"}))].filter(Boolean));}
 function render(){
@@ -561,7 +585,8 @@ function card(i){
   const qtyBox=h("div",{class:"qty"},"Likutis:",h("button",{class:"eo",onclick:()=>patchItem(i,{qty:Math.max(0,q-1),status:q-1<=0?"Parduota":"Sandėlyje"},false)},"−"),
     h("b",{},q+" vnt."),h("button",{class:"eo",onclick:()=>patchItem(i,{qty:q+1,status:"Sandėlyje"},false)},"+"));
   return h("div",{class:"card"+(q===0?" sold":"")},im,
-    h("div",{class:"bd"},i.car?h("div",{class:"car",title:i.car},"🚘 "+i.car):null,
+    h("div",{class:"bd"},!isRO()&&i.tags?h("div",{class:"tagrow"},...[...tagSet(i)].map(k=>h("span",{class:"tag t-"+k,title:(TAGS.find(t=>t[0]===k)||[])[2]||""},TAGL[k]||k))):null,
+      i.car?h("div",{class:"car",title:i.car},"🚘 "+i.car):null,
       h("div",{class:"tt",onclick:()=>openDetail(i.id)},i.title||"(be pavadinimo)"),oem,
       i.notes&&!isRO()?h("div",{class:"desc"},i.notes):null,
       h("div",{class:"pfoot"},h("div",{},h("small",{},"Kaina"),h("div",{class:"price"},eur(i.sell))),qtyBox),
@@ -614,7 +639,7 @@ async function openDetail(id){
   ob.onclick=async e=>{e.stopPropagation();const o=await getOrig(photos[cur]);if(!o)return;origOn=!origOn;main.style.backgroundImage=`url(${origOn?o:photos[cur]})`;ob.textContent=origOn?"✨ Rodyti su fonu":"👁 Rodyti originalą";};
   main.style.position="relative";main.append(ob);
   const profit=i.buy!==""&&i.sell!==""&&i.buy!=null&&i.sell!=null?eur(i.sell-i.buy):"";
-  const kv=[["Lipduko Nr.",i.nr],["Automobilis",i.car],["OEM kodas",i.oem],["Būklė",i.condition],["Kiekis",qtyOf(i)+" vnt."],["Vieta",isRO()?"":i.location],
+  const kv=[["Lipduko Nr.",i.nr],["Automobilis",i.car],["OEM kodas",i.oem],["Būklė",i.condition],["Kiekis",qtyOf(i)+" vnt."],["Vieta",isRO()?"":i.location],["Žymos",isRO()?"":[...tagSet(i)].map(k=>TAGL[k]||k).join(", ")],
     ["Pirkimo kaina",!isRO()&&i.buy!==""&&i.buy!=null?eur(i.buy):""],["Pelnas",isRO()?"":profit],["Aprašymas",isRO()?"":i.notes],["Pakeista",new Date(i.updated).toLocaleString("lt-LT")]].filter(r=>r[1]!==""&&r[1]!=null);
   let ov;
   const sheet=h("div",{},h("div",{class:"gal"},main,thumbs),
@@ -623,6 +648,7 @@ async function openDetail(id){
     h("div",{class:"actions"},
       h("button",{class:"btn pri eo",onclick:async()=>{const ph=await loadPhotos(i);ov.remove();openForm(i,ph);}},"Redaguoti"),
       h("button",{class:"btn dark",onclick:()=>{ov.remove();openSticker(i);}},"Lipdukas"),
+      firstCode(i)?h("a",{class:"btn line eo",href:"https://rrr.lt/paieska?q="+encodeURIComponent(firstCode(i)),target:"_blank",rel:"noopener",title:"Ieškoti šio kodo RRR.lt (kainų palyginimas)"},"🔍 RRR"):null,
       h("button",{class:"btn pri",onclick:()=>shareItem(i)},"📤 Dalintis preke"),
       h("button",{class:"btn line",onclick:()=>{const t=adText(i);(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast("Skelbimo tekstas nukopijuotas"),()=>prompt("Nukopijuok:",t));}},"Kopijuoti skelbimo tekstą")),
     h("div",{class:"actions"},
@@ -636,6 +662,31 @@ async function deleteItem(i){if(isRO()){toast("Tik peržiūra – redaguoti gali
   await tx(["items","photos"],"readwrite",t=>writeItem(t,n,true));
   LM.set(n.id,n);queuePush(n.id,true,prev);
   await reload();toast("Ištrinta");}
+// ---- 📷 Nauja prekė: tik nuotraukos + Nr.; aprašymą, kodą ir kainą vėliau užpildo Claude (žyma „aprasyti“) ----
+function quickAdd(){if(isRO()){toast("Tik peržiūra – redaguoti gali tik prisijungę redaguotojai");return;}
+  const nr=nextNr();let photos=[],busy=false;
+  const file=h("input",{type:"file",accept:"image/*",multiple:true,hidden:true});
+  const grid=h("div",{class:"qph"});const st=h("div",{class:"muted",style:"min-height:20px"});
+  const note=h("input",{type:"text",placeholder:"Pastaba (nebūtina): markė, kas žinoma…",autocomplete:"off",style:"width:100%"});
+  const draw=()=>grid.replaceChildren(...photos.map((d,k)=>h("div",{class:"ph",style:`background-image:url(${d})`},
+      h("button",{class:"x",type:"button",title:"Pašalinti",onclick:()=>{photos.splice(k,1);draw();}},"×"))),
+    h("div",{class:"ph add",title:"Pridėti nuotraukų",onclick:()=>file.click()},"+"));
+  file.addEventListener("change",async()=>{const fl=[...file.files];file.value="";
+    for(let k=0;k<fl.length;k++){st.textContent=`Ruošiama nuotrauka ${k+1}/${fl.length}…`;try{photos.push(await fileToPhoto(fl[k]));draw();}catch(e){toast("Nepavyko nuskaityti nuotraukos");}}
+    st.textContent=photos.length?`Nuotraukų: ${photos.length}`:"";});
+  let ov;
+  const save=async()=>{if(busy)return;if(!photos.length){toast("Pridėkite bent vieną nuotrauką");file.click();return;}busy=true;
+    const ts=Date.now();
+    const n={id:"part-"+ts,nr,title:"Nauja prekė – laukia aprašymo",car:"",oem:"",category:"",specs:"",condition:"",buy:"",sell:"",qty:1,status:"Sandėlyje",
+      location:"",notes:note.value.trim(),tags:"aprasyti",labeled:false,created:ts,updated:ts,pv:ts,photoCount:photos.length,thumb:await shrink(photos[0],640,0.72)};
+    await saveItem(n,photos);ov.remove();await reload();
+    toast(`Nr. ${nr} išsaugota (${photos.length} nuotr.). Užklijuokite lipduką. Kai bus kelios – parašykite Claude: „aprašyk naujas“.`,6000);};
+  ov=modal(h("div",{},h("h2",{},"📷 Nauja prekė"),
+    h("div",{style:"display:flex;align-items:center;gap:14px;flex-wrap:wrap"},h("div",{class:"qnr"},nr),h("div",{class:"muted"},"Užrašykite šį numerį ant lipduko.",h("br"),"Aprašymą, kodą ir kainą užpildys Claude.")),
+    grid,file,st,note,
+    h("div",{class:"muted",style:"font-size:13px;margin-top:8px"},"Patarimas: bendras vaizdas iš priekio, šonai, defektai iš arti ir lipdukas su kodu, jei jis yra."),
+    h("div",{class:"actions"},h("button",{class:"btn pri",onclick:save},"Išsaugoti"),h("button",{class:"btn line",onclick:()=>ov.remove()},"Atšaukti"))));
+  draw();file.click();}
 function nextNr(){const nums=ALL.map(i=>parseInt(i.nr,10)).filter(n=>!isNaN(n));const m=nums.length?Math.max(...nums):0;return String(m+1).padStart(3,"0");}
 function openSticker(i){
   const st=h("div",{class:"sticker"},h("div",{class:"sn"},i.nr||"–"),h("div",{class:"st"},i.title||""),i.car?h("div",{class:"sc"},i.car):null,
@@ -761,10 +812,13 @@ function openForm(item,existingPhotos){if(isRO()){toast("Tik peržiūra – reda
   const inp={};
   const field=(k,label,type="text",opts)=>{
     let el;
-    if(opts){el=h("select",{},...opts.map(o=>h("option",{value:o},o||"—")));el.value=it[k]||opts[0];}
+    if(opts){el=h("select",{},...opts.map(o=>h("option",{value:o},o||"—")));el.value=it[k]||(k==="condition"?"Naudota":opts[0]);}
     else if(type==="area"){el=h("textarea",{rows:4});el.value=it[k]||"";}
     else{el=h("input",{type:"text",inputmode:type==="number"?"decimal":null,autocomplete:"off"});el.value=(k==="qty"?qtyOf(it):it[k])??"";}
     inp[k]=el;return h("div",{class:"f"},h("label",{},label),el);};
+  const tset=tagSet(it);
+  const tagBox=h("div",{class:"f"},h("label",{},"Žymos (matote tik jūs)"),h("div",{class:"tagrow"},...TAGS.map(([k,l,t])=>{
+    const b=h("button",{type:"button",class:"tag t-"+k+(tset.has(k)?"":" off"),title:t,onclick:()=>{tset.has(k)?tset.delete(k):tset.add(k);b.classList.toggle("off",!tset.has(k));}},l);return b;})));
   const phBox=h("div",{class:"photos"});
   const file=h("input",{type:"file",accept:"image/*",multiple:true,hidden:true});
   const drawPh=()=>{phBox.replaceChildren(...photos.map((d,k)=>h("div",{class:"ph"+(k===0?" cover":""),style:`background-image:url(${d})`,title:"Bakstelk – nustatyti viršeliu",onclick:()=>{photos.unshift(photos.splice(k,1)[0]);drawPh();}},
@@ -784,7 +838,7 @@ function openForm(item,existingPhotos){if(isRO()){toast("Tik peržiūra – reda
     const title=inp.title.value.trim();if(!title){toast("Įrašyk pavadinimą");inp.title.focus();return;}
     const num=v=>{v=String(v).replace(",",".").trim();return v===""?"":+v;};
     const qs=inp.qty.value.trim(),q=qs===""?1:Math.max(0,parseInt(qs,10)||0);
-    const n={id:it.id,nr:inp.nr.value.trim()||nextNr(),title,car:inp.car.value.trim(),oem:inp.oem.value.trim(),category:it.category||"",specs:it.specs||"",
+    const n={...clean(it),id:it.id,nr:inp.nr.value.trim()||nextNr(),title,tags:tagStr(tset),car:inp.car.value.trim(),oem:inp.oem.value.trim(),category:it.category||"",specs:it.specs||"",
       condition:inp.condition.value,buy:num(inp.buy.value),sell:num(inp.sell.value),qty:q,status:q===0?"Parduota":"Sandėlyje",location:inp.location.value.trim(),
       notes:inp.notes.value.trim(),created:it.created||Date.now(),updated:Date.now(),photoCount:photos.length,
       pv:JSON.stringify(photos)!==origPhotos?Date.now():(it.pv||it.updated||Date.now()),
@@ -795,7 +849,7 @@ function openForm(item,existingPhotos){if(isRO()){toast("Tik peržiūra – reda
     field("title","Pavadinimas *"),field("car","Automobilis (modelis, metai)"),
     h("div",{class:"row"},field("oem","Originalus OEM kodas"),field("qty","Kiekis (vnt.)","number")),
     h("div",{class:"row"},field("sell","Kaina €","number"),field("buy","Pirkimo kaina € (nebūtina)","number")),
-    field("location","Vieta (lentyna, dėžė – nebūtina)"),
+    field("location","Vieta (lentyna, dėžė – nebūtina)"),tagBox,
     field("notes","Aprašymas","area"),
     h("div",{class:"actions"},h("button",{class:"btn line",type:"button",onclick:gen},"Sugeneruoti aprašymą")),
     h("div",{class:"actions"},h("button",{class:"btn pri",onclick:save},"Išsaugoti"),h("button",{class:"btn line",onclick:()=>ov.remove()},"Atšaukti")));
@@ -1113,6 +1167,7 @@ function openMenu(){
 $("#menuBtn").onclick=openMenu;
 $("#syncBtn").onclick=openCloud;
 $("#add").onclick=()=>openForm();
+$("#quick").onclick=()=>quickAdd();
 $("#exp").onclick=()=>exportData(0);
 $("#shareWh").onclick=async()=>{
   const s=loadCloudCfg();if(!s||!s.code){toast("Dalintis galima tik prijungus bendrą sandėlį");return;}
