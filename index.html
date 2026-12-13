@@ -236,7 +236,7 @@ function writeItem(t,o,dropPhotos){const items=t.objectStore("items");
   const ps=t.objectStore("photos");const c=ps.index("itemId").openKeyCursor(IDBKeyRange.only(o.id));
   c.onsuccess=()=>{const k=c.result;if(k){ps.delete(k.primaryKey);k.continue();}else items.put(o);};}
 // Privatūs laukai: debesyje laikomi atskirai (w/{code}/priv/{id}), juos skaito tik savininkas ir redaguotojai
-const PRIV=["notes","buy","location","tags"];   // tags – vidinės žymos (📷 aprašyti, ❓ kodas, ⚠ kaina, 🖌 fonas)
+const PRIV=["notes","buy","location","tags"];   // tags – vidinės žymos (📷 aprašyti, ❓ tikslinti, ⚠ kaina, 🖌 fonas)
 const pubOf=o=>{const n={};for(const k of Object.keys(o))if(!PRIV.includes(k))n[k]=o[k];return n;};
 const privOf=o=>{const n={id:o.id,updated:o.updated||0};for(const k of PRIV)n[k]=o[k]==null?"":o[k];return n;};
 const clean=o=>{const n={};for(const k of Object.keys(o))if(k[0]!=="_"&&k!=="photos")n[k]=o[k];return n;};
@@ -517,7 +517,7 @@ const typeOf=i=>{if(i.category&&String(i.category).trim())return String(i.catego
 // OEM kodas laikomas esančiu, jei lauke yra bent vienas ≥5 simbolių žodis su skaitmeniu ir nėra žodžio „nenustatyt“
 const hasCode=i=>{const o=String(i.oem||"");if(/nenustat/i.test(o))return false;return o.split(/[\s,;/()]+/).some(w=>w.replace(/[.\-]/g,"").length>=5&&/\d/.test(w));};
 // Vidinės žymos: saugomos kaip tarpais atskirtų raktų eilutė (lengva palyginti ir sinchronizuoti)
-const TAGS=[["aprasyti","📷 Aprašyti","Nauja prekė – laukia aprašymo"],["kodas","❓ Kodas","OEM kodas nustatytas tik pagal formą – tikslinti"],["kaina","⚠ Kaina","Kainą reikia patikrinti"],["fonas","🖌 Fonas","Reikia pakeisti foną"]];
+const TAGS=[["aprasyti","📷 Aprašyti","Nauja prekė – laukia aprašymo"],["kodas","❓ Tikslinti","Kodas, modelis ar pusė nustatyti tik pagal formą – patikrinti"],["kaina","⚠ Kaina","Kainą reikia patikrinti"],["fonas","🖌 Fonas","Reikia pakeisti foną"]];
 const TAGL=Object.fromEntries(TAGS.map(t=>[t[0],t[1]]));
 const tagSet=i=>new Set(String(i.tags||"").split(/[\s,]+/).filter(Boolean));
 const tagStr=set=>TAGS.map(t=>t[0]).filter(k=>set.has(k)).concat([...set].filter(k=>!TAGL[k])).join(" ");
