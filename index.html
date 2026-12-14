@@ -1022,6 +1022,8 @@ async function createWarehouse(){
   localStorage.setItem("sandelys.cloud",JSON.stringify({cfg:DEFAULT_CFG,code}));await setMeta("cloudInit",0);await setMeta("lastSrv",0);location.reload();}
 async function listen(){
   const {fs,db,code}=Cloud;
+  // Vienkartinis pilnas atnaujinimas (v2): pataiso įrenginius, kurie praleido pakeitimus
+  if(((await getMeta("syncV"))||0)<2){await setMeta("lastSrv",0);await setMeta("syncV",2);}
   Cloud.lastSrv=(await getMeta("lastSrv"))||0;const init=!(await getMeta("cloudInit"));
   const q=fs.query(fs.collection(db,"w",code,"items"),fs.where("srv",">",fs.Timestamp.fromMillis(Math.max(0,Cloud.lastSrv-5000))),fs.orderBy("srv"));
   let first=true;const remote=new Map();
@@ -1032,7 +1034,7 @@ async function listen(){
       if(ch.doc.metadata.hasPendingWrites)continue;
       const o=ch.doc.data();
       if(o.srv&&o.srv.toMillis)max=Math.max(max,o.srv.toMillis());
-      delete o.srv;remote.set(o.id,o);
+      o.srvMs=(o.srv&&o.srv.toMillis)?o.srv.toMillis():0;delete o.srv;remote.set(o.id,o);
       if(await applyRemote(o))changed=true;}
     if(max>Cloud.lastSrv){Cloud.lastSrv=max;await setMeta("lastSrv",max);}
     if(first){first=false;if(init&&!isRO()){await reconcile(remote);await setMeta("cloudInit",1);}}
@@ -1042,7 +1044,10 @@ async function listen(){
 async function applyRemote(o){
   if(!o||!o.id)return false;
   const cur=LM.get(o.id);
-  if(cur&&cur.updated>=o.updated)return false;
+  // Debesies versija laikoma teisinga pagal serverio laiką (srvMs), ne pagal įrenginio laikrodį.
+  // Jei šiame įrenginyje yra neišsiųstas pakeitimas – jis naujesnis, paliekam vietinį.
+  if(cur&&Cloud.pending[o.id])return false;
+  if(cur&&(cur.srvMs||0)>=(o.srvMs||0)&&cur.updated>=o.updated)return false;
   if(!o.deleted&&!isRO()){const pv=Cloud.priv.get(o.id);
     for(const k of PRIV)if(!(k in o)){if(pv&&pv[k]!==undefined)o[k]=pv[k];else if(cur&&cur[k]!==undefined)o[k]=cur[k];}}
   const keep=!o.deleted&&cur&&!cur.deleted&&cur.pv===o.pv;
