@@ -508,12 +508,24 @@ async function fileToPhoto(file){
 const LM=new Map();     // id -> item (incl. tombstones)
 let ITEMS=[];           // non-deleted
 let ALL=[];             // incl. tombstones
-const F={q:"",cond:"Visos",type:"Visos",nocode:false,lab:"Visos",tag:"",sort:"new",limit:PAGE};
+const F={q:"",cond:"Visos",type:"Visos",make:"",nocode:false,lab:"Visos",tag:"",sort:"new",limit:PAGE};
 // norm() pašalina diakritikus, todėl šablonai be lietuviškų raidžių
-// tikrinimo eilė svarbi: „veidrodis su posūkio žibintu“ – veidrodis, ne žibintas
-const TYPES=[["Veidrodžiai",/veidrod/],["Ratlankiai",/ratlank|padang/],["Žibintai",/zibint|lempa|lempos|\bfara/],["Bamperiai",/bamper|buferi/],
-  ["Kėbulo dalys",/sparn|durel|dangt|grotel|\bsija|stiprint|\bremas|apdail|laikikl|juost|skyd|zaliuz|spoiler/]];
+// tikrinimo eilė svarbi: „veidrodis su posūkio žibintu“ – veidrodis, „bamperis su žibintų angomis“ – bamperis, „bamperio balkis“ – balkis
+const TYPES=[["Veidrodžiai",/veidrod/],["Ratlankiai",/ratlank|padang/],["Balkiai",/balki|\bsija|stiprint|sustiprin/],
+  ["Priekiniai bamperiai",/priekin\S* (bamperis|buferis|bamperio (apatin|virsutin)\S* dali)/],
+  ["Galiniai bamperiai",/galin\S* (bamperis|buferis|bamperio (apatin|virsutin)\S* dali)/],["Kiti bamperiai",/bamperis|buferis/],
+  ["Grotelės ir apdaila",/zibint\S* apdail/],["Žibintai",/zibint|lempa|lempos|\bfara/],
+  ["Kapotai ir dangčiai",/kapot|(variklio|bagazines) dangt/],["Durys ir sparnai",/durys|durel|sparn/],
+  ["Grotelės ir apdaila",/grotel|apdail|juost|laikikl|zaliuz|spoiler|skyd/]];
+const TYPE_ORDER=[...new Set(["Priekiniai bamperiai","Galiniai bamperiai","Žibintai","Kapotai ir dangčiai","Durys ir sparnai","Ratlankiai",...TYPES.map(t=>t[0])])];
 const typeOf=i=>{if(i.category&&String(i.category).trim())return String(i.category).trim();const t=norm(i.title||"");for(const [n,re] of TYPES)if(re.test(t))return n;return "Kita";};
+// Markės: viena detalė gali tikti kelioms (pvz., Trafic / Vivaro / NV300), todėl grąžinamas sąrašas
+const MAKES=[["Volkswagen",/\b(vw|volkswagen)\b/],["Mercedes-Benz",/\bmercedes/],["Škoda",/\bskoda\b/],["Citroën",/\bcitroen\b/],["RAM",/\bram\b/],["SsangYong / KGM",/\b(ssangyong|kgm|kg mobility)\b/],
+  ...["Alfa Romeo","Audi","BMW","BYD","Cadillac","Chevrolet","Chrysler","Cupra","Dacia","DS Automobiles","Dodge","Fiat","Ford","Honda","Hyundai","Infiniti","Iveco","Jaguar","Jeep","Kia","Land Rover","Lexus","MG","MINI","Mazda","Mitsubishi","Nissan","Opel","Peugeot","Polestar","Porsche","Range Rover","Renault","Saab","Seat","Smart","Subaru","Suzuki","Tesla","Toyota","Volvo"].map(m=>[m,new RegExp("\\b"+m.toLowerCase()+"\\b")])];
+const NOMAKE="Nenustatyta";
+const makesOf=i=>{const c=norm(i.car||"");let r=/^\s*(nenustat|modelis nenustat|marke ir modelis nenustat)/.test(c)?[]:MAKES.filter(m=>m[1].test(c)).map(m=>m[0]);
+  if(!r.length&&!/nenustat/.test(c)){const t=norm(i.title||"");r=MAKES.filter(m=>m[1].test(t)).map(m=>m[0]);}
+  return r.length?r:[NOMAKE];};
 // OEM kodas laikomas esančiu, jei lauke yra bent vienas ≥5 simbolių žodis su skaitmeniu ir nėra žodžio „nenustatyt“
 const hasCode=i=>{const o=String(i.oem||"");if(/nenustat/i.test(o))return false;return o.split(/[\s,;/()]+/).some(w=>w.replace(/[.\-]/g,"").length>=5&&/\d/.test(w));};
 // Vidinės žymos: saugomos kaip tarpais atskirtų raktų eilutė (lengva palyginti ir sinchronizuoti)
@@ -532,6 +544,7 @@ function filtered(){
   const a=ITEMS.filter(i=>{
     if(F.cond!=="Visos"&&i.condition!==F.cond)return false;
     if(F.type!=="Visos"&&typeOf(i)!==F.type)return false;
+    if(F.make&&!makesOf(i).includes(F.make))return false;
     if(F.nocode&&hasCode(i))return false;
     if(F.lab==="Nesunumeruotos"&&i.labeled)return false;
     if(F.lab==="Sunumeruotos"&&!i.labeled)return false;
@@ -545,12 +558,20 @@ function filtered(){
 function renderChips(){
   const box=$("#chips");
   const go=()=>{F.limit=PAGE;renderChips();render();};
-  const cnt={};ITEMS.forEach(i=>{const t=typeOf(i);cnt[t]=(cnt[t]||0)+1;});
-  const ORDER=["Žibintai","Bamperiai","Veidrodžiai","Ratlankiai","Kėbulo dalys"];
-  const types=["Visos",...ORDER.filter(t=>cnt[t]),...Object.keys(cnt).filter(t=>!ORDER.includes(t)).sort((a,b)=>a==="Kita"?1:b==="Kita"?-1:a.localeCompare(b,"lt"))];
-  const inType=ITEMS.filter(i=>F.type==="Visos"||typeOf(i)===F.type);
+  const inMake=ITEMS.filter(i=>!F.make||makesOf(i).includes(F.make));
+  const cnt={};inMake.forEach(i=>{const t=typeOf(i);cnt[t]=(cnt[t]||0)+1;});if(F.type!=="Visos"&&!cnt[F.type])cnt[F.type]=0;
+  const ORDER=TYPE_ORDER;
+  const types=["Visos",...ORDER.filter(t=>t in cnt),...Object.keys(cnt).filter(t=>!ORDER.includes(t)).sort((a,b)=>a==="Kita"?1:b==="Kita"?-1:a.localeCompare(b,"lt"))];
+  const inType=inMake.filter(i=>F.type==="Visos"||typeOf(i)===F.type);
+  const mk={};ITEMS.forEach(i=>{if(F.type==="Visos"||typeOf(i)===F.type)makesOf(i).forEach(m=>mk[m]=(mk[m]||0)+1);});if(F.make&&!mk[F.make])mk[F.make]=0;
+  const makes=Object.keys(mk).sort((a,b)=>a===NOMAKE?1:b===NOMAKE?-1:a.localeCompare(b,"lt"));
+  const mkSel=h("select",{class:"sel",id:"makeSel","aria-label":"Markė",style:"padding:9px 12px;font-weight:600",onchange:e=>{F.make=e.target.value;go();}},
+    h("option",{value:""},"Visos markės"),...makes.map(m=>h("option",{value:m,selected:F.make===m},`${m} (${mk[m]})`)));
+  const active=F.make||F.type!=="Visos"||F.nocode||F.tag||F.lab!=="Visos"||F.cond!=="Visos"||F.q;
   const nNo=inType.filter(i=>!hasCode(i)).length;
   box.replaceChildren(...[
+    h("div",{class:"crow",style:"margin:0"},h("span",{class:"chiplab"},"Markė:"),mkSel,
+      active?h("button",{class:"chip",style:"border:1px solid #cbd5e1",onclick:()=>{Object.assign(F,{q:"",cond:"Visos",type:"Visos",make:"",nocode:false,lab:"Visos",tag:""});$("#q").value="";go();}},"✕ Valyti filtrus"):null),
     h("div",{class:"crow",style:"margin:0"},h("span",{class:"chiplab"},"Detalė:"),...types.map(t=>
       h("button",{class:"chip"+(F.type===t?" on":""),onclick:()=>{F.type=t;go();}},t==="Visos"?"Visos":`${t} (${cnt[t]})`)),
       h("button",{class:"chip"+(F.nocode?" on":""),style:"border:1px solid #f59e0b",title:"Rodyti tik prekes, kurių OEM kodas nežinomas",onclick:()=>{F.nocode=!F.nocode;go();}},`Be OEM kodo (${nNo})`)),
@@ -1187,7 +1208,7 @@ $("#imp").onclick=()=>$("#importFile").click();
 $("#more").onclick=()=>{F.limit+=PAGE;render();};
 $("#scanBtn").addEventListener("click",()=>$("#scanFile").click());
 $("#scanFile").addEventListener("change",e=>{const f=e.target.files[0];e.target.value="";if(f)scanFile(f);});
-let qt;$("#q").addEventListener("input",e=>{clearTimeout(qt);qt=setTimeout(()=>{F.q=e.target.value;F.limit=PAGE;render();},120);});
+let qt;$("#q").addEventListener("input",e=>{clearTimeout(qt);qt=setTimeout(()=>{F.q=e.target.value;F.limit=PAGE;renderChips();render();},120);});
 $("#sort").onchange=e=>{F.sort=e.target.value;F.limit=PAGE;render();};
 $("#importFile").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(f){try{await importFile(f);}catch(err){console.error(err);toast("Importo klaida: "+err.message,6000);}}};
 (async()=>{
