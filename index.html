@@ -973,6 +973,7 @@ function listenPriv(){
       const pv=ch.doc.data();Cloud.priv.set(ch.doc.id,pv);
       const cur=LM.get(ch.doc.id);if(!cur||cur.deleted)continue;
       if(Cloud.pending[cur.id])continue;            // vietinis pakeitimas dar neišsiųstas – jis naujesnis
+      if((pv.updated||0)<(cur.updated||0))continue; // pasenusi kopija
       if(PRIV.every(k=>(cur[k]==null?"":cur[k])===(pv[k]==null?"":pv[k])))continue;
       const o={...cur};for(const k of PRIV)if(pv[k]!==undefined)o[k]=pv[k];
       await tx(["items"],"readwrite",t=>{t.objectStore("items").put(clean(o));});LM.set(o.id,o);changed=true;}
@@ -1048,7 +1049,9 @@ async function applyRemote(o){
   // Jei šiame įrenginyje yra neišsiųstas pakeitimas – jis naujesnis, paliekam vietinį.
   if(cur&&Cloud.pending[o.id])return false;
   if(cur&&(cur.srvMs||0)>=(o.srvMs||0)&&cur.updated>=o.updated)return false;
-  if(!o.deleted&&!isRO()){const pv=Cloud.priv.get(o.id);
+  if(!o.deleted&&!isRO()){let pv=Cloud.priv.get(o.id);
+    // Sena privačių laukų kopija negali perrašyti naujesnių vietinių pastabų / žymų
+    if(pv&&cur&&(pv.updated||0)<(o.updated||0)&&(cur.updated||0)>(pv.updated||0))pv=null;
     for(const k of PRIV)if(!(k in o)){if(pv&&pv[k]!==undefined)o[k]=pv[k];else if(cur&&cur[k]!==undefined)o[k]=cur[k];}}
   const keep=!o.deleted&&cur&&!cur.deleted&&cur.pv===o.pv;
   await tx(["items","photos"],"readwrite",t=>writeItem(t,o,!keep));
@@ -1077,7 +1080,8 @@ async function pushOne(id,p){
         batch.set(pd(k),{itemId:id,order:k,pv:it.pv||0,data:d});}
       for(let k=ph.length;k<(p.prev||0);k++)batch.delete(pd(k));}}
   batch.set(fs.doc(db,"w",code,"items",id),o);
-  await batch.commit();}
+  await batch.commit();
+  if(it.deleted)Cloud.priv.delete(id);else{const n=privOf(it),q=Cloud.priv.get(id);if(!q||(q.updated||0)<=(n.updated||0))Cloud.priv.set(id,n);}}
 async function flush(){
   if(Cloud.busy||!Cloud.db||!Cloud.code||isRO())return;Cloud.busy=true;
   try{
