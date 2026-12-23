@@ -51,7 +51,12 @@ select.sel{border:1px solid var(--line);background:#f8fafc;border-radius:10px;pa
 .chip{border:0;background:transparent;border-radius:999px;padding:7px 14px;cursor:pointer;font-weight:600;color:#334155}
 .chip:hover{background:#f1f5f9}
 .chip.on{background:#0f172a;color:#fff}
-.shown{margin-left:auto;color:var(--mut);font-size:13px}
+.mob{display:none!important}
+@media(max-width:700px){.mob{display:inline-flex!important}.desk{display:none!important}select.mob{display:block!important}
+ .fsel{width:100%;flex-wrap:nowrap}.fsel .chiplab{display:none}.fsel select.sel{flex:1 1 0;min-width:0;width:0}
+ #exp,#imp,.logo{display:none}.hbtns{gap:6px;flex:none}.hbtn{padding:9px 10px}.wrap{gap:8px}.brand h1{overflow-wrap:anywhere}}
+@media(max-width:374px){header.top{padding-left:10px;padding-right:10px}.brand h1{font-size:12px}.hbtns{gap:4px}.hbtn{padding:9px 8px}}
+.shown{align-self:flex-end;margin-left:auto;color:var(--mut);font-size:13px}
 .grid{display:grid;grid-template-columns:1fr;gap:14px}
 @media(min-width:640px){.grid{grid-template-columns:repeat(2,1fr)}}
 @media(min-width:1000px){.grid{grid-template-columns:repeat(3,1fr)}}
@@ -508,7 +513,7 @@ async function fileToPhoto(file){
 const LM=new Map();     // id -> item (incl. tombstones)
 let ITEMS=[];           // non-deleted
 let ALL=[];             // incl. tombstones
-const F={q:"",cond:"Visos",type:"Visos",make:"",nocode:false,lab:"Visos",tag:"",sort:"new",limit:PAGE};
+const F={q:"",cond:"Visos",type:"Visos",make:"",nocode:false,lab:"Visos",tag:"",sort:"new",limit:PAGE,more:false};
 // norm() pašalina diakritikus, todėl šablonai be lietuviškų raidžių
 // tikrinimo eilė svarbi: „veidrodis su posūkio žibintu“ – veidrodis, „bamperis su žibintų angomis“ – bamperis, „bamperio balkis“ – balkis
 const TYPES=[["Veidrodžiai",/veidrod/],["Ratlankiai",/ratlank|padang/],["Balkiai",/balki|\bsija|stiprint|sustiprin/],
@@ -569,21 +574,29 @@ function renderChips(){
     h("option",{value:""},"Visos markės"),...makes.map(m=>h("option",{value:m,selected:F.make===m},`${m} (${mk[m]})`)));
   const active=F.make||F.type!=="Visos"||F.nocode||F.tag||F.lab!=="Visos"||F.cond!=="Visos"||F.q;
   const nNo=inType.filter(i=>!hasCode(i)).length;
+  const tySel=h("select",{class:"sel mob",id:"typeSel","aria-label":"Detalė",style:"padding:9px 12px;font-weight:600",onchange:e=>{F.type=e.target.value;go();}},
+    ...types.map(t=>h("option",{value:t,selected:F.type===t},t==="Visos"?"Visos detalės":`${t} (${cnt[t]})`)));
+  // Telefone antriniai filtrai paslėpti po mygtuku; kompiuteryje matomi visada
+  const nMore=[F.nocode,F.tag,F.lab!=="Visos",F.cond!=="Visos"].filter(Boolean).length;
+  const extra=()=>({class:"crow"+(F.more?"":" desk"),style:"margin:0"});
+  const clear=cls=>active?h("button",{class:"chip "+cls,style:"border:1px solid #cbd5e1",onclick:()=>{Object.assign(F,{q:"",cond:"Visos",type:"Visos",make:"",nocode:false,lab:"Visos",tag:""});$("#q").value="";go();}},"✕ Valyti filtrus"):null;
   box.replaceChildren(...[
-    h("div",{class:"crow",style:"margin:0"},h("span",{class:"chiplab"},"Markė:"),mkSel,
-      active?h("button",{class:"chip",style:"border:1px solid #cbd5e1",onclick:()=>{Object.assign(F,{q:"",cond:"Visos",type:"Visos",make:"",nocode:false,lab:"Visos",tag:""});$("#q").value="";go();}},"✕ Valyti filtrus"):null),
-    h("div",{class:"crow",style:"margin:0"},h("span",{class:"chiplab"},"Detalė:"),...types.map(t=>
-      h("button",{class:"chip"+(F.type===t?" on":""),onclick:()=>{F.type=t;go();}},t==="Visos"?"Visos":`${t} (${cnt[t]})`)),
-      h("button",{class:"chip"+(F.nocode?" on":""),style:"border:1px solid #f59e0b",title:"Rodyti tik prekes, kurių OEM kodas nežinomas",onclick:()=>{F.nocode=!F.nocode;go();}},`Be OEM kodo (${nNo})`)),
-    isRO()?null:h("div",{class:"crow",style:"margin:0"},h("span",{class:"chiplab"},"Lipdukas:"),...["Visos","Nesunumeruotos","Sunumeruotos"].map(c=>{
+    h("div",{class:"crow fsel",style:"margin:0"},h("span",{class:"chiplab"},"Markė:"),mkSel,tySel,clear("desk")),
+    h("div",{class:"crow desk",style:"margin:0"},h("span",{class:"chiplab"},"Detalė:"),...types.map(t=>
+      h("button",{class:"chip"+(F.type===t?" on":""),onclick:()=>{F.type=t;go();}},t==="Visos"?"Visos":`${t} (${cnt[t]})`))),
+    h("div",{class:"crow",style:"margin:0"},
+      h("button",{class:"chip mob"+(nMore?" on":""),id:"moreF","aria-expanded":String(F.more),style:"border:1px solid #cbd5e1",onclick:()=>{F.more=!F.more;renderChips();render();}},(F.more?"▴ Mažiau filtrų":"▾ Daugiau filtrų")+(nMore?` (${nMore})`:"")),clear("mob")),
+    isRO()?null:h("div",extra(),h("span",{class:"chiplab"},"Lipdukas:"),...["Visos","Nesunumeruotos","Sunumeruotos"].map(c=>{
       const n=c==="Visos"?null:ITEMS.filter(i=>(c==="Sunumeruotos")===!!i.labeled).length;
       return h("button",{class:"chip"+(F.lab===c?" on":""),onclick:()=>{F.lab=c;go();}},n==null?c:`${c} (${n})`);})),
-    isRO()?null:h("div",{class:"crow",style:"margin:0"},h("span",{class:"chiplab"},"Žymos:"),
+    isRO()?null:h("div",extra(),h("span",{class:"chiplab"},"Žymos:"),
       h("button",{class:"chip"+(!F.tag?" on":""),onclick:()=>{F.tag="";go();}},"Visos"),
       ...TAGS.map(([k,l,t])=>{const n=ITEMS.filter(i=>tagSet(i).has(k)).length;
         return h("button",{class:"chip"+(F.tag===k?" on":""),title:t,onclick:()=>{F.tag=F.tag===k?"":k;go();}},`${l} (${n})`);})),
-    h("div",{class:"crow",style:"margin:0"},h("span",{class:"chiplab"},"Būklė:"),...["Visos",...CONDS].map(c=>
-      h("button",{class:"chip"+(F.cond===c?" on":""),onclick:()=>{F.cond=c;go();}},c)),h("span",{class:"shown",id:"shown"}))].filter(Boolean));}
+    h("div",extra(),h("span",{class:"chiplab"},"Būklė:"),...["Visos",...CONDS].map(c=>
+      h("button",{class:"chip"+(F.cond===c?" on":""),onclick:()=>{F.cond=c;go();}},c)),
+      h("button",{class:"chip"+(F.nocode?" on":""),style:"border:1px solid #f59e0b",title:"Rodyti tik prekes, kurių OEM kodas nežinomas",onclick:()=>{F.nocode=!F.nocode;go();}},`Be OEM kodo (${nNo})`)),
+    h("span",{class:"shown",id:"shown"})].filter(Boolean));}
 function render(){
   const list=filtered();const grid=$("#grid");grid.replaceChildren();
   const pcs=ITEMS.reduce((s,i)=>s+qtyOf(i),0),val=ITEMS.reduce((s,i)=>s+(+i.sell||0)*qtyOf(i),0);
@@ -1188,6 +1201,7 @@ function openMenu(){
   const item=(t,s,fn)=>h("button",{onclick:()=>{m.remove();fn();}},t,h("small",{},s));
   const m=h("div",{class:"menu"},
     item("☁️ Bendras sandėlys","sinchronizacija tarp telefonų realiu laiku",openCloud),
+    ...(!isRO()&&getComputedStyle($("#exp")).display==="none"?[item("⬇ Išsaugoti kopiją","visas sandėlis su nuotraukomis į failą",()=>$("#exp").click()),item("⬆ Įkelti kopiją","iš anksčiau išsaugoto failo",()=>$("#imp").click())]:[]),
     item("Siųsti pakeitimus failu","tik nauja/pakeista nuo paskutinio siuntimo",async()=>exportData(await getMeta("lastExport")||0)),
     item("Lentelė (CSV)","be nuotraukų, atidaroma Excel",exportCSV),
     item("Ištrinti viską","nepaprastai atsargiai",async()=>{if(!confirm("Ištrinti VISĄ sandėlį šiame įrenginyje?"))return;if(!confirm("Tikrai? To atšaukti negalima."))return;
